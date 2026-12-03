@@ -695,7 +695,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 <div class="toast hidden" id="toast"></div>
 <input type="file" id="backupFile" accept=".json,application/json" class="hidden">
 <div class="modal hidden" id="editModal"><div class="mbox">
-  <div class="fhead"><h3 id="e-title">부품 수정</h3><button class="btn primary" type="button" id="e-save-top">저장</button></div>
+  <div class="fhead"><h3 id="e-title">부품 수정</h3><div style="display:flex;gap:6px"><button class="btn danger" type="button" id="e-del-top">삭제</button><button class="btn primary" type="button" id="e-save-top">저장</button></div></div>
   <div class="hint" id="e-sub"></div>
   <div class="mgrid">
     <div>
@@ -2119,7 +2119,7 @@ function setupManage(){
   // 새로 등록할 때: 이름을 입력하면 부품 분류를 자동으로 골라 줌 (직접 바꾸면 그대로 둠)
   $("mf-ptype").addEventListener("change",()=>$("mf-ptype").dataset.touched="1");
   ["mf-ko","mf-en","mf-kind"].forEach(id=>$(id)?.addEventListener("input",()=>{ if($("mf-ptype").dataset.touched) return; const g=guessType({ko:$("mf-ko").value, title:$("mf-en")?.value, kind:$("mf-kind").value}); if(g) $("mf-ptype").value=g; }));
-  $("mf-save-top").onclick=()=>$("mf-save").click(); $("e-save-top").onclick=()=>$("e-save").click();
+  $("mf-save-top").onclick=()=>$("mf-save").click(); $("e-save-top").onclick=()=>$("e-save").click(); $("e-del-top").onclick=()=>$("e-del").click();
   setupPtMenu();
   setupPicks(); setupCatMgr();
   document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{
