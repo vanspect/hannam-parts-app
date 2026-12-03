@@ -433,9 +433,16 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 .cdots button.on{outline:2px solid var(--orange);outline-offset:3px;border-color:#fff}
 .cdots .cn{width:100%;font-size:12px;color:#ccc;font-weight:700;margin-top:2px}
 .ctabs{display:flex;align-items:center;gap:8px;margin-right:16px}.ctabs>span{font-size:12px;color:var(--muted);font-weight:700}
+#loadmask{position:fixed;inset:0;z-index:9999;background:#0e0e10;display:flex;align-items:center;justify-content:center;transition:opacity .25s}
+#loadmask.hide{opacity:0;pointer-events:none}
+#loadmask .lm-box{display:flex;flex-direction:column;align-items:center;gap:14px}
+#loadmask .lm-spin{width:42px;height:42px;border:4px solid #333;border-top-color:var(--orange);border-radius:50%;animation:lmspin .8s linear infinite}
+#loadmask .lm-txt{color:#aaa;font-size:14px;font-weight:700}
+@keyframes lmspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
+<div id="loadmask"><div class="lm-box"><div class="lm-spin"></div><div class="lm-txt">불러오는 중…</div></div></div>
 
 <div id="mobile" class="hidden">
   <div class="m-top"><img src="logo.png" alt=""><div><b>신차 옵션 간편 견적</b><small>HARLEY-DAVIDSON 한남</small></div></div>
@@ -1269,11 +1276,15 @@ async function askName(){ push._asking=true;
   const v = await askText("고객 성함을 입력해 주세요", S.cname||""); push._asking=false;
   if(v!=null){ S.cname=v; const el=$("cname"); if(el) el.value=v; push(); } }
 function freshQuote(){ S.cname=""; S.plans={}; S.pp={}; S.pq={}; S.setOf={}; S.deal={}; S.mode="idle"; S.focus=null; S.pickCat=null; S.pickFrom=null; }
+let maskDone=false;
+function hideMask(){ if(maskDone) return; const need = MODE==="customer"||MODE==="mobile" ? ["over","custom","colors","cats","cmodels","mnames"] : ["over","custom","colors","cats","cmodels","mnames","pos"];
+  if(!need.every(x=>LOADED.has(x))) return; maskDone=true; rerender(); const m=$("loadmask"); if(m){ m.classList.add("hide"); setTimeout(()=>m.remove(),300); } }
 function subscribe(){
+  setTimeout(()=>{ maskDone=true; const m=$("loadmask"); if(m){ m.classList.add("hide"); setTimeout(()=>m.remove(),300); } }, 12000);  // 아무리 늦어도 12초 뒤엔 보여줌
   const timer = setTimeout(()=>{ if(!online) setSync(false,"서버 연결 지연 중"); }, 10000);
   const ok = ()=>{ online=true; clearTimeout(timer); setSync(true); };
   const fail = e=>{ clearTimeout(timer); setSync(false,"서버 연결 끊김"); console.error(e); };
-  const coll = (name, fn) => db.collection(name).onSnapshot(snap=>{ fn(snap); if(!snap.metadata.fromCache){ ok(); LOADED.add(name); if(MODE==="staff"){ [mergeTrims, seed2027, migrateRec, mergeRevisions].forEach(f=>{ try{ f(); }catch(err){ console.error(f.name, err); } }); } } rerender(); }, fail);
+  const coll = (name, fn) => db.collection(name).onSnapshot(snap=>{ fn(snap); if(!snap.metadata.fromCache){ ok(); LOADED.add(name); if(MODE==="staff"){ [mergeTrims, seed2027, migrateRec, mergeRevisions].forEach(f=>{ try{ f(); }catch(err){ console.error(f.name, err); } }); } hideMask(); } rerender(); }, fail);
   coll("over",  s=>{ S.over={};   s.docs.forEach(d=>{ const v={...d.data()}; const pn=v.pn; delete v.pn; if(pn) S.over[pn]=v; }); });
   coll("custom",s=>{ S.custom={}; s.docs.forEach(d=>{ const v={...d.data()}; if(v.pn) S.custom[v.pn]=v; }); });
   coll("sets",  s=>{ S.sets={};   s.docs.forEach(d=>{ const v={...d.data()}; if(v.id) S.sets[v.id]=v; }); });
@@ -2856,11 +2867,11 @@ function setupMobile(){
   BASE = DATA.models.map(m=>({...m})); rebuildModels();
   S.model = DATA.models.find(m=>m.id==="FXBR")?.id || DATA.models[0].id;
   if(MODE==="customer") setupCust(); else if(MODE==="mobile") setupMobile(); else setupStaff();
-  if(!window.claude || !window.claude.use){ setSync(false,"저장 안 됨 (Claude 밖에서 열림)"); return; }
+  if(!window.claude || !window.claude.use){ setSync(false,"저장 안 됨 (Claude 밖에서 열림)"); const m=$("loadmask"); if(m) m.remove(); return; }
   try{
     [db, assets, room] = await Promise.all([claude.use("db"), claude.use("assets"), claude.use("room")]);
   }catch(e){ console.error(e); }
-  if(!db){ setSync(false,"저장 안 됨 (로그인 필요)"); }
+  if(!db){ setSync(false,"저장 안 됨 (로그인 필요)"); const m=$("loadmask"); if(m){ m.classList.add("hide"); setTimeout(()=>m.remove(),300); } }
   else subscribe();
   if(room){
     room.on("live", d=>{ const s = d && (d.data||d); if(MODE==="mobile" || !s || s.src===SRC || (s.t||0) <= lastLiveT) return; lastLiveT=s.t||0; applyLive(s); rerender(); });
