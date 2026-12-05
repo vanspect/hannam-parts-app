@@ -199,6 +199,14 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 .mg .lst{display:flex;flex-direction:column;min-height:0}
 .mrow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel);margin-bottom:6px}
 .mrow.editing{border-color:var(--orange)}
+/* 선택 삭제 모드 */
+#mlist.selmode .mrow{position:relative;padding-left:40px;cursor:pointer}
+#mlist.selmode .mrow .btn{display:none}
+#mlist.selmode .mrow::before{content:"";position:absolute;left:10px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:2px solid #6a7180;border-radius:5px;background:#12161d;box-sizing:border-box;z-index:2}
+#mlist.selmode .mrow.picked{background:#2a1416;border-color:#e2493f}
+#mlist.selmode .mrow.picked::before{background:#e2493f;border-color:#e2493f}
+#mlist.selmode .mrow.picked::after{content:"✓";position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#fff;font-weight:900;font-size:13px;line-height:1;z-index:3}
+#mSelBar{align-items:center;gap:8px;background:#201216;border:1px solid #4a2328;border-radius:9px;padding:6px 10px;margin-top:2px}
 
 /* edit modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50}
@@ -576,7 +584,9 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
           <input class="t" id="mq" placeholder="품번·이름 검색" style="flex:1;min-width:160px">
           <div class="secs yrbar"></div><select class="t" id="mmodel" style="max-width:200px"></select>
           <div class="ptwrap" id="ptWrap"><button class="btn sm" id="ptBtn" type="button">부품 분류 ▾</button><div class="ptpanel" id="ptPanel"></div></div>
+          <button class="btn sm" id="mSelBtn" type="button">선택</button>
           <div class="secs" id="mfilter" style="width:100%"><button class="btn sm on" data-mf="all">전체</button><button class="btn sm" data-mf="noimg">사진 없음</button><button class="btn sm" data-mf="custom">직접 추가</button><button class="btn sm" data-mf="nopos">위치 미지정</button><span class="mf-sep"></span><button class="btn sm todo" data-mf="todo">작업 필요 <b data-mfc="todo"></b></button><button class="btn sm" data-mf="noname">이름 없음 <b data-mfc="noname"></b></button><button class="btn sm" data-mf="noprice">가격 없음 <b data-mfc="noprice"></b></button><button class="btn sm" data-mf="nolabor">공임 미입력 <b data-mfc="nolabor"></b></button><button class="btn sm" data-mf="nomodel">차종 미지정 <b data-mfc="nomodel"></b></button></div>
+          <div class="secs hidden" id="mSelBar" style="width:100%"><b id="mSelN" style="color:#ff9b9b">0개 선택</b><button class="btn sm" id="mSelAll">전체 선택</button><button class="btn sm" id="mSelNone">선택 해제</button><span style="flex:1"></span><button class="btn sm danger" id="mSelDel" disabled>선택 삭제</button><button class="btn sm" id="mSelCancel">취소</button></div>
         </div>
         <div class="scroll" id="mlist"></div>
       </div>
@@ -1889,6 +1899,23 @@ function rManage(){ initCatPop();
   if(!$("sub-picks").classList.contains("hidden")) rPicks();
 }
 let mfFilter="all";
+/* ---------- 부품 관리: 선택 삭제 ---------- */
+let selMode=false; const selSet=new Set();
+function mSelUpd(){ const el=$("mSelN"); if(el) el.textContent=selSet.size+"개 선택"; const d=$("mSelDel"); if(d) d.disabled=!selSet.size; }
+function selEnter(){ selMode=true; $("mlist").classList.add("selmode"); $("mSelBar").classList.remove("hidden"); $("mSelBtn").classList.add("on"); $("mSelBtn").textContent="선택 끝내기"; mSelUpd(); }
+function selExit(render){ selMode=false; selSet.clear(); const l=$("mlist"); if(l) l.classList.remove("selmode"); $("mSelBar")?.classList.add("hidden"); $("mSelBtn")?.classList.remove("on"); if($("mSelBtn")) $("mSelBtn").textContent="선택"; mSelUpd(); if(render) rManageList(); }
+async function mSelDelete(){
+  const pns=[...selSet]; if(!pns.length) return;
+  if(!(await ask(`선택한 부품 ${pns.length}개를 삭제할까요?\n모든 차종 목록과 견적에서 빠져요.\n(엑셀·기본 부품은 [삭제한 부품]에서 복구할 수 있어요)`,"삭제"))) return;
+  for(const pn of pns){
+    if(S.custom[pn]){ delete S.custom[pn]; saveCustom(pn); }
+    else { (S.over[pn] ||= {}).deleted=true; saveOver(pn); }
+    for(const m in S.plans) S.plans[m]=S.plans[m].filter(x=>x!==pn);
+    for(const m in S.deal) if(S.deal[m].cf) delete S.deal[m].cf[pn];
+  }
+  toast(`${pns.length}개 삭제됨`);
+  selExit(false); rStaff(); push(); rManageList();
+}
 const pnKey = pn => String(pn||"").trim().toUpperCase().replace(/[\s\-_]/g,"");
 /* 순정 품번 개정: 123123 / 123123A / 123123B 는 같은 부품으로 봄 (숫자 7자리 이상 + 알파벳 1자) */
 const revKey = pn => { const k=pnKey(pn); const m=k.match(/^(\d{7,})[A-Z]$/); return m?m[1]:k; };
@@ -1930,6 +1957,7 @@ function rManageList(){
   const mf_m=msel.value;
   const keys=[...Object.keys(S.custom), ...Object.keys(DATA.parts)];
   if(mfFilter==="deleted"){
+    if(selMode) selExit(false); rManageList._pns=[];
     const D=Object.keys(DATA.parts).filter(isDel).map(partRaw).filter(p=>!q||[p.pn,p.pnShow,p.ko,p.title].some(x=>String(x||"").toLowerCase().includes(q)));
     $("mcount").textContent=`${D.length}개`;
     $("mlist").innerHTML = D.map(p=>`<div class="mrow" data-del-pn="${esc(p.pn)}" style="opacity:.75"><div class="pth ${partImg(p)?"":"none"}" style="${partImg(p)?`background-image:url('${partImg(p)}')`:""}">${partImg(p)?"":"사진<br>없음"}</div>
@@ -1958,10 +1986,10 @@ function rManageList(){
   rPtMenu();
   { const all=keys.map(part).filter(Boolean); const c={noname:all.filter(missName).length, noprice:all.filter(missPrice).length, nomodel:all.filter(missModel).length, nolabor:all.filter(missLabor).length};
     c.todo=all.filter(p=>missName(p)||missPrice(p)||missModel(p)||missLabor(p)).length; document.querySelectorAll("[data-mfc]").forEach(el=>el.textContent=c[el.dataset.mfc]||""); }
-  const all=list; list=list.slice(0,200); const tok=(rManageList._t=(rManageList._t||0)+1);
+  const all=list; rManageList._pns=all.map(p=>p.pn); list=list.slice(0,200); const tok=(rManageList._t=(rManageList._t||0)+1);
   const rowH = p=>{
     const img=partImg(p); const mine=!!S.custom[p.pn]; const ms=partModels(p.pn); const k=kindOf(p);
-    return `<div class="mrow ${mf.pn===p.pn?"editing":""}" data-pn="${esc(p.pn)}" style="cursor:pointer">
+    return `<div class="mrow ${mf.pn===p.pn?"editing":""} ${selSet.has(p.pn)?"picked":""}" data-pn="${esc(p.pn)}" style="cursor:pointer">
       <div class="pth ${img?"":"none"}" style="${img?`background-image:url('${img}')`:""}">${img?"":"사진<br>없음"}</div>
       <div style="min-width:0"><div class="pn-ko">${esc(p.ko||p.title)}${!mine&&S.over[p.pn]?`<span class="edited">수정됨</span>`:""}</div>
         <div class="pn-sub">${dPn(p)?`<span style="font-family:Consolas,monospace">${esc(dPn(p))}</span>`:""}${mine?`<span class="tag mine">직접 추가</span>`:""}<span class="tag ${k}">${kLabel(k)}</span>${k!=="labor"?`<span class="tag ptype">${typeLabel(typeOf(p))}</span>`:""}${p.hrs?`<span>공임 ${p.hrs}h</span>`:""}${baseQty(p)>1?`<span>수량 ${baseQty(p)}개</span>`:""}${dcOf(p)?`<span class="tag dc">${dcOf(p)}% 할인</span>`:""}${missName(p)?`<span class="tag miss">이름 없음</span>`:""}${missPrice(p)?`<span class="tag miss">가격 없음</span>`:""}${missLabor(p)?`<span class="tag miss">공임 미입력</span>`:""}${missModel(p)?`<span class="tag miss">차종 미지정</span>`:""}</div>
@@ -2173,10 +2201,17 @@ function setupManage(){
   };
   $("mq").oninput=rManageList;
   $("mlist").addEventListener("click",e=>{
+    if(selMode){ const r=e.target.closest(".mrow"); if(!r||!r.dataset.pn) return; const pn=r.dataset.pn;
+      if(selSet.has(pn)){ selSet.delete(pn); r.classList.remove("picked"); } else { selSet.add(pn); r.classList.add("picked"); } mSelUpd(); return; }
     const rs=e.target.closest("[data-restore]"); if(rs){ const pn=rs.dataset.restore; delete S.over[pn].deleted; if(!Object.keys(S.over[pn]).length) delete S.over[pn]; saveOver(pn); rStaff(); push(); toast("복구됨"); return; }
     if(e.target.closest("[data-del-pn]")) return;
     const r=e.target.closest(".mrow"); if(!r) return; const pn=r.dataset.pn; if(S.custom[pn]){ editInline(false); mfLoad(pn); } else { openEdit(pn); editInline(true); }
     document.querySelectorAll("#mlist .mrow").forEach(x=>x.classList.toggle("sel", x===r)); });
+  $("mSelBtn").onclick=()=> selMode ? selExit(true) : selEnter();
+  $("mSelCancel").onclick=()=> selExit(true);
+  $("mSelNone").onclick=()=>{ selSet.clear(); mSelUpd(); rManageList(); };
+  $("mSelAll").onclick=()=>{ (rManageList._pns||[]).forEach(pn=>selSet.add(pn)); mSelUpd(); rManageList(); };
+  $("mSelDel").onclick=mSelDelete;
   $("mmodel").onchange=rManageList;
   $("mfilter").onclick=e=>{ const b=e.target.closest("[data-mf]"); if(!b) return; mfFilter=b.dataset.mf; $("mfilter").querySelectorAll("[data-mf]").forEach(x=>x.classList.toggle("on",x===b)); rManageList(); };
   const drop=$("mf-drop");
