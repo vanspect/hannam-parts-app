@@ -484,6 +484,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
         <button data-tab="vehicle"><b>차량 관리</b><small>차종·연식·색상·차량 사진·차량가 관리</small></button>
         <button id="exportAll"><b>전체 내보내기</b><small>가격 수정·세트·직접 추가 부품·사진을 파일 하나로 내 컴퓨터에 저장</small></button>
         <button id="importBk"><b>백업 불러오기</b><small>[전체 내보내기] 파일이나 예전 HTML 백업 파일을 불러와요</small></button>
+        <button id="wipeCats"><b>차종 초기화</b><small>권장 옵션만 남기고 모든 차종의 나머지 카테고리·부품 연결을 비워요 (되돌리려면 백업 필요)</small></button>
       </div></div>
     <span class="hint" id="sync" title="서버 저장 상태">연결 중…</span>
     <a class="btn" href="https://claude.ai/artifact/BiowdMLDibZYfFDqffXQw4#m" target="_blank" rel="noopener" style="text-decoration:none;margin-right:6px" title="휴대폰에서 이 주소를 열면 간편 견적 화면이 나와요">📱 모바일</a><a class="btn primary" id="custOpen" href="https://claude.ai/artifact/BiowdMLDibZYfFDqffXQw4#customer" target="_blank" rel="noopener" style="text-decoration:none" title="새 창으로 열어 오른쪽 모니터로 옮기고, 화면을 더블클릭하면 전체 화면">고객 화면</a>
@@ -1890,6 +1891,17 @@ function initCatPop(){ [["mf-cat","catList"],["e-cat","e-catList"]].forEach(([ii
   inp.addEventListener("keydown",e=>{ if(e.key==="Escape"||e.key==="Enter"){ catPop(false); } });
   pop.addEventListener("mousedown",e=>{ const d=e.target.closest("[data-cat]"); e.preventDefault(); if(d){ inp.value=d.dataset.cat; catPop(false); inp.blur(); } });
   inp.addEventListener("blur",()=>{ clearTimeout(catT); catT=setTimeout(()=>catPop(false),120); }); }); }
+async function wipeCatsToRec(){
+  if(!(await ask("모든 차종에서 '권장 옵션'만 남기고,\n나머지 카테고리와 부품 연결(pool 포함)을 전부 비울까요?\n거의 모든 부품이 '차종 미지정'이 됩니다.\n\n되돌리려면 백업이 필요해요 — 먼저 [전체 내보내기]로 백업을 받아두세요.","초기화"))) return;
+  let n=0;
+  for(const mid of Object.keys(S.cats||{})){
+    const rec=(S.cats[mid]||[]).filter(s=>s.name===REC_NAME);
+    S.cats[mid]=rec;
+    (S.pool ||= {})[mid]=[];
+    saveCats(mid); n++;
+  }
+  selSig=""; rStaff(); push(); toast(`${n}개 차종 초기화 완료 (권장 옵션만 남김)`);
+}
 function rManage(){ initCatPop();
   refreshModelBoxes();
   if(!$("sub-cats").classList.contains("hidden")) rCatMgr();
@@ -2407,6 +2419,7 @@ async function importV4(bk){
 function setupImport(){
   $("exportAll").onclick=exportAll;
   $("importBk").onclick=()=>$("backupFile").click();
+  $("wipeCats").onclick=wipeCatsToRec;
   $("backupFile").onchange=async e=>{
     const f=e.target.files[0]; e.target.value=""; if(!f) return;
     let bk; try{ bk=JSON.parse(await f.text()); if(bk.app!=="hd-parts-consult") throw 0; }catch(err){ await say("백업 파일을 읽을 수 없어요."); return; }
