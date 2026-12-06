@@ -1752,7 +1752,7 @@ async function saveEdit(){
   else if(eImgNew===null) imgId=undefined;
   if(imgId) o.imgId=imgId;
   if(Object.keys(o).length) S.over[pn]=o; else delete S.over[pn];
-  const _sc=$("mlist")?.scrollTop||0; saveOver(pn); applyEditModels(pn, g("e-cat")); closeEdit(); rManageList._stay=_sc; rStaff(); push(); toast("저장됨");
+  saveOver(pn); applyEditModels(pn, g("e-cat")); closeEdit(); rStaff(); push(); toast("저장됨");
 }
 function applyEditModels(pn, cat){   // 적용 차종 체크 + 카테고리를 차종별 카테고리 목록에 반영
   const box=$("e-models"); if(!box||!box.querySelector("[data-m]")) return; const allOn=box.querySelector("[data-all]").checked;
@@ -1862,7 +1862,6 @@ async function mfSave(){
     models, noModel, allModels: allOn, points:g("mf-pts").split("\n").map(x=>x.trim()).filter(Boolean), need:g("mf-need"), memo:g("mf-memo"), imgId};
   saveCustom(pn); push();
   const nm = part(pn)?.ko || pn;
-  rManageList._stay=$("mlist")?.scrollTop||0;
   mfLoad(null);   // 저장하면 바로 비워서 다음 부품 입력
   $("mf-title").innerHTML += ` <span class="tag mine">${wasNew?"추가됨":"저장됨"} · ${esc(nm)}</span>`;
   toast(`${wasNew?"추가":"저장"}했어요 · ${nm}`);
@@ -1964,7 +1963,7 @@ function groupVariants(list){
     return first.get(A.base)-first.get(B.base) || cOrd.get(A.base+"|"+A.color)-cOrd.get(B.base+"|"+B.color) || A.side-B.side || a.i-b.i; }).map(x=>x.p);
 }
 function rManageList(){
-  const _keep=(typeof rManageList._stay==="number")?rManageList._stay:0; rManageList._stay=null;
+  const _keep=rManageList._toTop?0:($("mlist")?.scrollTop||0); rManageList._toTop=false;
   const q=($("mq").value||"").trim().toLowerCase();
   const msel=$("mmodel");
   if(!msel.options.length || msel.dataset.sig!==selSig){ msel.innerHTML=`<option value="">모든 차종</option>`+modelOpts().replace(/<option value="" disabled selected>[^<]*<\/option>/,""); msel.dataset.sig=selSig; }
@@ -2168,7 +2167,7 @@ function setupPtMenu(){
   const open=()=>{ clearTimeout(tm); rPtMenu(); w.classList.add("open"); }, close=()=>{ tm=setTimeout(()=>w.classList.remove("open"),180); };
   w.addEventListener("mouseenter",open); w.addEventListener("mouseleave",close);
   $("ptBtn").addEventListener("click",()=>w.classList.contains("open")?w.classList.remove("open"):open());
-  $("ptPanel").addEventListener("click",e=>{ const a=e.target.closest("[data-pt]"); if(!a) return; view.ptype=a.dataset.pt||null; w.classList.remove("open"); rManageList(); });
+  $("ptPanel").addEventListener("click",e=>{ const a=e.target.closest("[data-pt]"); if(!a) return; view.ptype=a.dataset.pt||null; w.classList.remove("open"); rManageList._toTop=true; rManageList(); });
 }
 function setupManage(){
   // 새로 등록할 때: 이름을 입력하면 부품 분류를 자동으로 골라 줌 (직접 바꾸면 그대로 둠)
@@ -2215,7 +2214,7 @@ function setupManage(){
     for(const m in S.deal) delete S.deal[m].cf?.[pn];
     saveCustom(pn); push(); mfLoad(null); rStaff();
   };
-  $("mq").oninput=rManageList;
+  $("mq").oninput=()=>{ rManageList._toTop=true; rManageList(); };
   $("mlist").addEventListener("click",e=>{
     if(selMode){ const r=e.target.closest(".mrow"); if(!r||!r.dataset.pn) return; const pn=r.dataset.pn;
       if(selSet.has(pn)){ selSet.delete(pn); r.classList.remove("picked"); } else { selSet.add(pn); r.classList.add("picked"); } mSelUpd(); return; }
@@ -2228,8 +2227,8 @@ function setupManage(){
   $("mSelNone").onclick=()=>{ selSet.clear(); mSelUpd(); rManageList(); };
   $("mSelAll").onclick=()=>{ (rManageList._pns||[]).forEach(pn=>selSet.add(pn)); mSelUpd(); rManageList(); };
   $("mSelDel").onclick=mSelDelete;
-  $("mmodel").onchange=rManageList;
-  $("mfilter").onclick=e=>{ const b=e.target.closest("[data-mf]"); if(!b) return; mfFilter=b.dataset.mf; $("mfilter").querySelectorAll("[data-mf]").forEach(x=>x.classList.toggle("on",x===b)); rManageList(); };
+  $("mmodel").onchange=()=>{ rManageList._toTop=true; rManageList(); };
+  $("mfilter").onclick=e=>{ const b=e.target.closest("[data-mf]"); if(!b) return; mfFilter=b.dataset.mf; $("mfilter").querySelectorAll("[data-mf]").forEach(x=>x.classList.toggle("on",x===b)); rManageList._toTop=true; rManageList(); };
   const drop=$("mf-drop");
   drop.onclick=()=>$("mf-file").click();
   $("mf-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; mf.img=await resizeImage(f); mfShowImg(); };
