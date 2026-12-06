@@ -1752,7 +1752,7 @@ async function saveEdit(){
   else if(eImgNew===null) imgId=undefined;
   if(imgId) o.imgId=imgId;
   if(Object.keys(o).length) S.over[pn]=o; else delete S.over[pn];
-  saveOver(pn); applyEditModels(pn, g("e-cat")); closeEdit(); rStaff(); push(); toast("저장됨");
+  const _sc=$("mlist")?.scrollTop||0; saveOver(pn); applyEditModels(pn, g("e-cat")); closeEdit(); rManageList._stay=_sc; rStaff(); push(); toast("저장됨");
 }
 function applyEditModels(pn, cat){   // 적용 차종 체크 + 카테고리를 차종별 카테고리 목록에 반영
   const box=$("e-models"); if(!box||!box.querySelector("[data-m]")) return; const allOn=box.querySelector("[data-all]").checked;
@@ -1862,6 +1862,7 @@ async function mfSave(){
     models, noModel, allModels: allOn, points:g("mf-pts").split("\n").map(x=>x.trim()).filter(Boolean), need:g("mf-need"), memo:g("mf-memo"), imgId};
   saveCustom(pn); push();
   const nm = part(pn)?.ko || pn;
+  rManageList._stay=$("mlist")?.scrollTop||0;
   mfLoad(null);   // 저장하면 바로 비워서 다음 부품 입력
   $("mf-title").innerHTML += ` <span class="tag mine">${wasNew?"추가됨":"저장됨"} · ${esc(nm)}</span>`;
   toast(`${wasNew?"추가":"저장"}했어요 · ${nm}`);
@@ -1963,6 +1964,7 @@ function groupVariants(list){
     return first.get(A.base)-first.get(B.base) || cOrd.get(A.base+"|"+A.color)-cOrd.get(B.base+"|"+B.color) || A.side-B.side || a.i-b.i; }).map(x=>x.p);
 }
 function rManageList(){
+  const _keep=(typeof rManageList._stay==="number")?rManageList._stay:0; rManageList._stay=null;
   const q=($("mq").value||"").trim().toLowerCase();
   const msel=$("mmodel");
   if(!msel.options.length || msel.dataset.sig!==selSig){ msel.innerHTML=`<option value="">모든 차종</option>`+modelOpts().replace(/<option value="" disabled selected>[^<]*<\/option>/,""); msel.dataset.sig=selSig; }
@@ -2009,8 +2011,10 @@ function rManageList(){
       <div class="pr-r"><b>${num(p.price)||p.free?won(lineTotal(p)):"-"}</b>${qtyNote(p)}<button class="btn sm" data-act="edit">수정</button></div>
     </div>`;};
   $("mlist").innerHTML = list.length ? list.map(rowH).join("") : `<div class="hint" style="padding:12px">조건에 맞는 부품이 없어요.</div>`;
-  // 나머지는 화면이 멈추지 않게 조금씩 이어서 붙임
-  let i=200; const more=()=>{ if(tok!==rManageList._t || i>=all.length) return; $("mlist").insertAdjacentHTML("beforeend", all.slice(i,i+400).map(rowH).join("")); i+=400; setTimeout(more,0); };
+  const _snap=()=>{ if(_keep && $("mlist").scrollTop!==_keep) $("mlist").scrollTop=_keep; };
+  _snap();
+  // 나머지는 화면이 멈추지 않게 조금씩 이어서 붙임 (붙일 때마다 저장했던 스크롤 위치로 다시 맞춤)
+  let i=200; const more=()=>{ if(tok!==rManageList._t) return; if(i<all.length){ $("mlist").insertAdjacentHTML("beforeend", all.slice(i,i+400).map(rowH).join("")); i+=400; } _snap(); if(i<all.length) setTimeout(more,0); };
   setTimeout(more,0);
 }
 /* 세트 */
