@@ -360,13 +360,13 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 .c-card.pending{border-color:#ffd2b5;box-shadow:0 0 0 .35vh var(--orange)}
 .c-check{position:absolute;left:1vh;top:1vh;z-index:2;background:var(--orange);color:#fff;font-size:1.5vh;font-weight:900;padding:.4vh 1vh;border-radius:.8vh}
 .cpop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50}
-.cp-box{display:flex;gap:2.4vh;background:#1a1a1d;border:2px solid var(--orange);border-radius:2vh;padding:2.4vh;width:min(64vh,90vw);box-shadow:0 2vh 6vh rgba(0,0,0,.6)}
-.cp-im{width:22vh;height:22vh;flex:none;border-radius:1.2vh;background:#fff center/contain no-repeat}
-.cp-im.none{background:#2a2a2e}
-.cp-tx{display:flex;flex-direction:column;min-width:0;flex:1}
-.cp-tx b{font-size:2.6vh;line-height:1.3}
-.cp-tx span{font-size:2.8vh;font-weight:900;color:var(--orange);margin-top:.6vh}
-.cp-tx p{font-size:2vh;color:#cfccc5;margin-top:auto}
+.cp-box{display:flex;flex-direction:column;gap:1.6vh;background:#1a1a1d;border:2px solid var(--orange);border-radius:2vh;padding:2.2vh;width:min(70vh,94vw);max-height:94vh;box-shadow:0 2vh 6vh rgba(0,0,0,.6)}
+.cp-im{width:100%;height:48vh;flex:none;border-radius:1.2vh;background:#fff center/contain no-repeat}
+.cp-im.none{background:#2a2a2e;min-height:24vh}
+.cp-tx{display:flex;flex-direction:column;min-width:0}
+.cp-tx b{font-size:2.8vh;line-height:1.3;text-align:center}
+.cp-tx span{font-size:3vh;font-weight:900;color:var(--orange);margin-top:.6vh;text-align:center}
+.cp-tx p{font-size:2vh;color:#cfccc5;margin-top:1.2vh;text-align:center}
 .cp-acts{display:flex;gap:1.2vh;margin-top:1.4vh}
 .cp-acts button{flex:1;font-size:2.4vh;font-weight:900;padding:1.4vh 0;border-radius:1.2vh;cursor:pointer;border:2px solid #444;background:#26262a;color:#fff}
 .cp-acts .cp-yes{background:var(--orange);border-color:var(--orange)}
@@ -1018,6 +1018,9 @@ const laborOf = p => (p.hrs ? p.hrs * num(S.rate) : 0);
 const fams = () => [...new Set(DATA.models.map(m=>m.fam))];
 /* 연식 */
 const yearOf = m => String(m?.year || "2026");
+/* 입고 전(2027 이후) 연식: 가격 대신 "입고예정" 표시 */
+const preYear = m => { const y=yearOf(m); return Number(y)>2026 ? y : null; };
+const curPreYear = () => preYear(model());
 const YEARS_ALL = () => [...new Set(["2026","2027",...DATA.models.map(yearOf)])].sort();
 /* 연식 사용 여부: 꺼 둔 연식은 차량·부품 화면 어디에도 안 나옴 (기본: 2027 꺼짐) */
 const yearOff = y => (S.yearsOff ?? ["2027"]).includes(String(y));
@@ -2709,7 +2712,7 @@ function renderCust(){
         ${dPn(p)?`<div class="f-no">P/N ${esc(dPn(p))}</div>`:""}
         ${pts}
         ${p.need?`<div class="f-need">${esc(p.need)}</div>`:""}
-        ${base||p.free?`<div class="f-price">${won(base)}<small>정상소비자가</small></div>`:`<div class="f-price" style="font-size:2.6vh;color:var(--muted)">가격은 상담 시 안내해 드립니다</div>`}
+        ${curPreYear()?`<div class="f-price" style="color:#ffb488">${curPreYear()}년 입고 예정<small style="color:var(--muted)">가격 미정 · 입고 후 안내</small></div>`:(base||p.free?`<div class="f-price">${won(base)}<small>정상소비자가</small></div>`:`<div class="f-price" style="font-size:2.6vh;color:var(--muted)">가격은 상담 시 안내해 드립니다</div>`)}
         ${dealLine}
         ${S.showLabor&&p.hrs?`<div class="f-labor">장착 공임 ${won(laborOf(p))} 별도</div>`:""}
       </div></div>`;
@@ -2738,8 +2741,8 @@ function renderCust(){
     const back = !APP && String(S.pickFrom||"").startsWith("grp:") ? `<button class="c-back" data-pick-back>‹ ${esc(gLabel(S.pickFrom.slice(4)))}</button>` : "";
     v.innerHTML = `<div class="c-pick"><div class="c-pickhead"><div>${back}<h3>${APP?`적용된 옵션 <small style="font-size:1.8vh;color:var(--muted);font-weight:600">${list.length}개</small>`:esc(S.pickCat)}</h3></div>
       <button class="c-done" data-pick-done>${APP?"견적 화면으로 ▶":picked?`선택 완료 (${picked}개) ▶`:"견적 화면으로 ▶"}</button></div>
-      <div class="c-grid">${list.map(p=>{ const im=partImg(p);
-        return `<div class="c-card ${inP.has(p.pn)?"inplan":""} ${cpop.pn===p.pn?"pending":""}" data-pick-pn="${esc(p.pn)}">${inP.has(p.pn)?`<div class="c-check">✓ 적용됨</div>`:""}<div class="im ${im?"":"none"}" style="${im?`background-image:url('${im}')`:""}"></div><div class="tx"><b>${esc(p.ko||p.title)}</b><small>${esc(csub(p))}</small><span>${num(p.price)||p.free?won(lineTotal(p))+(baseQty(p)>1?` <small>(${baseQty(p)}개)</small>`:""):"상담 시 안내"}</span></div></div>`; }).join("")}</div></div>`;
+      <div class="c-grid">${(()=>{const PY=curPreYear(); return list.map(p=>{ const im=partImg(p);
+        return `<div class="c-card ${inP.has(p.pn)?"inplan":""} ${cpop.pn===p.pn?"pending":""}" data-pick-pn="${esc(p.pn)}">${inP.has(p.pn)?`<div class="c-check">✓ 적용됨</div>`:""}<div class="im ${im?"":"none"}" style="${im?`background-image:url('${im}')`:""}"></div><div class="tx"><b>${esc(p.ko||p.title)}</b><small>${esc(csub(p))}</small><span>${PY?`${PY}년 입고예정`:(num(p.price)||p.free?won(lineTotal(p))+(baseQty(p)>1?` <small>(${baseQty(p)}개)</small>`:""):"상담 시 안내")}</span></div></div>`; }).join("");})()}</div></div>`;
     if(keep){ const g=v.querySelector(".c-grid"); if(g) g.scrollTop=keep; }
     return;
   }
@@ -2753,7 +2756,7 @@ function renderCust(){
   ps = ps.map((x,i)=>({x,i})).sort((a,b)=>rank(a.x)-rank(b.x) || a.i-b.i).map(o=>o.x);
   const n = ps.length;
   const sz = n<=5 ? "" : n<=8 ? "--ip:.6vh 1.2vh;--ig:.6vh;--is:5vh;--ts:1.85vh" : "--ip:.45vh 1vh;--ig:.5vh;--is:4.2vh;--ts:1.6vh";
-  const two = n>12;
+  const two = n>12; const PY=curPreYear();
   const bp = bikePrice();
   v.innerHTML = `<div class="c-main">
     <div class="c-stage">${bike?`<div class="bw"><img src="${bike}">${ps.map((x,i)=>{const pos=pm[x.p.pn]; return pos?`<div class="hs" style="left:${pos[0]}%;top:${pos[1]}%"><i>${i+1}</i></div>`:"";}).join("")}</div><div class="stage-label">* 번호는 장착 부위 안내용입니다</div>`:`<div class="nobike">${esc(m.en)}<br><span style="font-size:2vh;font-weight:500">${esc(m.ko)}</span></div>`}</div>
@@ -2761,16 +2764,16 @@ function renderCust(){
       <h3>선택하신 액세서리 <span style="display:flex;align-items:center;gap:1.2vh"><small>${n} items</small><button class="c-done" data-show-applied style="font-size:1.7vh;padding:.9vh 1.8vh;margin:0">적용된 옵션 크게 보기 ▶</button></span></h3>
       <div class="c-list ${two?"two":""}" id="cList" style="${sz}">${ps.map((x,i)=>{const p=x.p; const img=partImg(p);
         const tags = (x.lab?`<span class="ctag c" style="background:rgba(255,255,255,.1);color:#ddd">공임</span>`:"") + (x.cred?`<span class="ctag c">크레딧</span>`:"") + (x.disc?`<span class="ctag d">${x.rPct}% 할인</span>`:"");
-        const price = !x.base && !x.p.free ? `<span style="font-size:1.5vh;color:var(--muted)">상담 시 안내</span>` : x.final!==x.base ? `<s>${won(x.base)}</s><span class="${x.final===0?"zero":""}">${won(x.final)}</span>` : won(x.base);
+        const price = PY ? `<span style="font-size:1.5vh;color:#ffb488">${PY}년 입고예정</span>` : !x.base && !x.p.free ? `<span style="font-size:1.5vh;color:var(--muted)">상담 시 안내</span>` : x.final!==x.base ? `<s>${won(x.base)}</s><span class="${x.final===0?"zero":""}">${won(x.final)}</span>` : won(x.base);
         return `<div class="c-item ${x.cred?"cr":""}" data-cfocus="${esc(p.pn)}" style="cursor:pointer"><div class="n" style="${img?`background-image:url('${img}')`:""}"><b>${i+1}</b></div><div class="t">${esc(p.ko||p.title)}${p._q>1?` <span class="cq">× ${p._q}</span>`:""}<small>${esc(csub(p))}</small>${tags?`<div>${tags}</div>`:""}</div><div class="pr">${price}</div></div>`;}).join("")}</div>
       <div class="c-total">
+        ${PY?`<div class="r g"><span>${PY}년식 입고 예정</span><b style="color:#ffb488">가격 미정</b></div><div class="left">입고 후 가격 안내드립니다</div>`:`
         <div class="r"><span>정상소비자가</span><span>${won(pr.base)}</span></div>
         ${pr.disc?`<div class="r d"><span>할인 적용${pr.discOn?` (신차 정품 ${pr.rate}%${pr.items.some(x=>x.ownDc&&x.disc)?" · 부품 할인 포함":""})`:" (부품 할인)"}</span><span>-${won(pr.disc)}</span></div>`:""}
         ${pr.cred?`<div class="r c"><span>크레딧</span><span>-${won(pr.cred)}</span></div>`:""}
         ${pr.labor?`<div class="r"><span>장착 공임${S.showLabor&&pr.hrs&&pr.lOn?` <small style="color:var(--muted)">(신차 ${pr.lpct}% 할인 · ${pr.hrs}h → ${pr.hrsPaid}h)</small>`:""}</span><span>${won(pr.labor)}</span></div>`:""}
         <div class="r g"><span>액세서리 총 결제 금액</span><b>${won(pr.total)}</b></div>
-        ${pr.credit&&pr.creditLeft?`<div class="left">남은 크레딧 ${won(pr.creditLeft)}</div>`:""}
-        ${false&&bp?`<div class="r v"><span>차량가 ${won(bp)} 포함 시</span><b>${won(bp+pr.total)}</b></div>`:""}
+        ${pr.credit&&pr.creditLeft?`<div class="left">남은 크레딧 ${won(pr.creditLeft)}</div>`:""}`}
       </div>
     </div></div>`;
   const cl=$("cList"); if(cl){ cl.scrollTop=custScroll; cl.onscroll=()=>{ custScroll=cl.scrollTop; }; if(cl.scrollHeight>cl.clientHeight+4) cl.insertAdjacentHTML("afterend",`<div class="c-more">▼ 마우스 휠로 아래 품목을 더 보실 수 있어요</div>`); }
@@ -2780,8 +2783,9 @@ function csub(p){ return (p.points||[]).length ? p.points.join(" · ") : (p.titl
 const cpop = {pn:null};
 function cPopShow(pn){
   const p=part(pn); if(!p) return; cpop.pn=pn; const im=partImg(p);
+  const cy=curPreYear();
   $("cpop").innerHTML = `<div class="cp-box"><div class="cp-im ${im?"":"none"}" style="${im?`background-image:url('${im}')`:""}"></div>
-    <div class="cp-tx"><b>${esc(p.ko||p.title)}</b><span>${num(p.price)||p.free?won(lineTotal(p))+(baseQty(p)>1?` (${baseQty(p)}개)`:""):"상담 시 안내"}</span><p>이 제품을 견적에 적용할까요?</p>
+    <div class="cp-tx"><b>${esc(p.ko||p.title)}</b><span${cy?' style="color:#ffb488"':''}>${cy?`${cy}년 입고예정 · 가격 미정`:(num(p.price)||p.free?won(lineTotal(p))+(baseQty(p)>1?` (${baseQty(p)}개)`:""):"상담 시 안내")}</span><p>이 제품을 견적에 적용할까요?</p>
     <div class="cp-acts"><button class="cp-no" data-cp="no">취소</button><button class="cp-yes" data-cp="yes">적용</button></div></div></div>`;
   $("cpop").classList.remove("hidden"); renderCust();
 }
