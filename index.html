@@ -2837,6 +2837,14 @@ function gRun(){
     gBox(`<b>${esc(st.label||"선택")}</b><p>하나를 고르세요</p>
       <div class="cp-acts">${st.opts.map(o=>`<button class="cp-yes" data-gpick="${esc(o.pn)}">${esc(o.label)}</button>`).join("")}</div>
       <button class="cp-no" data-gskip="1" style="margin-top:1.2vh;width:100%">이 단계 건너뛰기</button>`);
+  } else if(st.type==="dock"){
+    // 이 차종에 맞는 도킹 하드웨어를 fitment에서 동적으로 찾아 선택 (모델별로 다름)
+    const opts=[]; const seen=new Set();
+    grp(S.model).forEach(mid=>{ const fb=fitBy()[mid]; if(fb) fb.forEach(pn=>{ if(seen.has(pn)) return; const p=part(pn); if(!p) return; const t=(p.ko||"")+(p.xen||"")+(p.title||""); if(/도킹|docking/i.test(t)){ seen.add(pn); const lab=/크롬|chrome/i.test(t)?"크롬":/블랙|black/i.test(t)?"블랙":(p.ko||p.title||pn); opts.push({pn,label:lab}); } }); });
+    if(!opts.length){ gflow.step++; gRun(); return; }
+    gBox(`<b>${esc(st.label||"도킹 하드웨어 선택")}</b><p>이 차종에 맞는 도킹을 고르세요 (시시바·랙 장착용)</p>
+      <div class="cp-acts">${opts.map(o=>`<button class="cp-yes" data-gpick="${esc(o.pn)}">${esc(o.label)}</button>`).join("")}</div>
+      <button class="cp-no" data-gskip="1" style="margin-top:1.2vh;width:100%">도킹 이미 있음 · 건너뛰기</button>`);
   } else if(st.type==="cat"){
     const cat=st.cat; gflow=null; $("cpop").classList.add("hidden");
     if(sections().some(x=>x.name===cat)){ S.mode="pick"; S.pickCat=cat; }
