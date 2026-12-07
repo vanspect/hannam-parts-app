@@ -2816,10 +2816,44 @@ function pickRemove(pn){
   S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; delete setOf()[pn];
   renderCust(); push();
 }
+/* ---------- 가이드 세트 (의존 자동화): 고르면 필요한 것 묶기 ---------- */
+function guides(){ return (DATA.guides||[]).concat(Object.values(S.guides||{})); }
+function guideFor(pn){ return guides().find(g=>g.trigger===pn && (!(g.models||[]).length || grp(S.model).some(m=>(g.models||[]).includes(m)))); }
+let gflow=null;
+function gBox(inner){ $("cpop").innerHTML=`<div class="cp-box"><div class="cp-tx">${inner}</div></div>`; $("cpop").classList.remove("hidden"); renderCust(); }
+function gStart(g,pn){
+  gflow={g,pn,step:0}; const p=part(pn); const nm=esc(p?.ko||p?.title||p?.xen||pn);
+  if(g.optional){
+    gBox(`<b>${nm}</b>${g.memo?`<p style="color:#ffb488;margin-top:.6vh">⚑ ${esc(g.memo)}</p>`:""}<p>어떻게 담을까요?</p>
+      <div class="cp-acts"><button class="cp-no" data-g="only">${esc(g.onlyLabel||"이것만 담기")}</button><button class="cp-yes" data-g="set">${esc(g.setLabel||"세트로 담기")}</button></div>`);
+  } else gSet();
+}
+function gSet(){ const {g,pn}=gflow; if(!plan().includes(pn)){ plan().push(pn); setOf()[pn]=g.name; } gflow.step=0; push(); gRun(); }
+function gOnly(){ const pn=gflow.pn; gflow=null; pickApply(pn); }
+function gRun(){
+  const {g}=gflow||{}; if(!gflow) return; const st=g.steps[gflow.step];
+  if(!st){ gflow=null; $("cpop").classList.add("hidden"); renderCust(); push(); return; }
+  if(st.type==="pick"){
+    gBox(`<b>${esc(st.label||"선택")}</b><p>하나를 고르세요</p>
+      <div class="cp-acts">${st.opts.map(o=>`<button class="cp-yes" data-gpick="${esc(o.pn)}">${esc(o.label)}</button>`).join("")}</div>
+      <button class="cp-no" data-gskip="1" style="margin-top:1.2vh;width:100%">이 단계 건너뛰기</button>`);
+  } else if(st.type==="cat"){
+    const cat=st.cat; gflow=null; $("cpop").classList.add("hidden");
+    if(sections().some(x=>x.name===cat)){ S.mode="pick"; S.pickCat=cat; }
+    renderCust(); push();
+  }
+}
+function gPick(pn){ const {g}=gflow; if(part(pn)&&!plan().includes(pn)){ plan().push(pn); setOf()[pn]=g.name; } gflow.step++; push(); gRun(); }
+function gSkip(){ gflow.step++; gRun(); }
 function setupCust(){
   $("customer").classList.remove("hidden");
   const pop=document.createElement("div"); pop.id="cpop"; pop.className="cpop hidden"; $("customer").appendChild(pop);
-  pop.addEventListener("click",e=>{ const b=e.target.closest("[data-cp]"); if(b){ b.dataset.cp==="yes" ? pickApply(cpop.pn) : cPopHide(); return; } if(e.target===pop) cPopHide(); });
+  pop.addEventListener("click",e=>{
+    const gc=e.target.closest("[data-g]"); if(gc){ gc.dataset.g==="set" ? gSet() : gOnly(); return; }
+    const gp=e.target.closest("[data-gpick]"); if(gp){ gPick(gp.dataset.gpick); return; }
+    if(e.target.closest("[data-gskip]")){ gSkip(); return; }
+    const b=e.target.closest("[data-cp]"); if(b){ b.dataset.cp==="yes" ? pickApply(cpop.pn) : cPopHide(); return; }
+    if(e.target===pop){ if(gflow){ gflow=null; } cPopHide(); } });
   $("c-view").addEventListener("click",e=>{
     if(e.target.closest("[data-focus-back]")){ S.mode="overview"; S.focus=null; renderCust(); push(); return; }
     const cf=e.target.closest("[data-cfocus]"); if(cf){ S.mode="focus"; S.focus=cf.dataset.cfocus; renderCust(); push(); return; }
@@ -2828,7 +2862,7 @@ function setupCust(){
     const pc=e.target.closest("[data-pick-cat]"); if(pc){ S.pickFrom=S.pickCat; S.pickCat=pc.dataset.pickCat; renderCust(); push(); return; }
     if(e.target.closest("[data-pick-back]")){ cpop.pn=null; pop.classList.add("hidden"); S.pickCat=S.pickFrom; S.pickFrom=null; renderCust(); push(); return; }
     const c=e.target.closest("[data-pick-pn]"); if(!c) return; const pn=c.dataset.pickPn;
-    if(plan().includes(pn)) pickRemove(pn); else cPopShow(pn);
+    if(plan().includes(pn)) pickRemove(pn); else { const g=guideFor(pn); if(g) gStart(g,pn); else cPopShow(pn); }
   });
   document.addEventListener("dblclick",e=>{ if(e.target.closest(".c-card,.cpop,[data-pick-done],.c-item,[data-focus-back]")) e.stopImmediatePropagation(); }, true);
   document.title="Accessory Plan";
