@@ -1366,7 +1366,7 @@ function sections(){
     // 카테고리를 안 정한 직접 추가 부품은 '부품 분류'(가방·러기지·랙 등) 이름의 카테고리로 묶음
     const g = c.cat ? null : (kindOf(c)==="labor" ? null : typeOf(part(c.pn)||c));
     const name = c.cat || (g ? gLabel(g) : "직접 추가");
-    let s = secs.find(x=>x.name===name && (x.grp||null)===(g||null));
+    let s = secs.find(x=>x.name===name);
     if(!s){ s={name, pns:[]}; if(g) s.grp=g; secs.push(s); }
     if(!s.pns.includes(c.pn)) s.pns.push(c.pn);
   });
@@ -1377,9 +1377,9 @@ function sections(){
       if(already.has(pn) || isDel(pn) || S.custom[pn]) return;
       const p=part(pn); if(!p || kindOf(p)==="labor") return;
       const g=typeOf(p); const name=gLabel(g);
-      let s=secs.find(x=>x.name===name && (x.grp||null)===(g||null));
+      let s=secs.find(x=>x.name===name);
       if(!s){ s={name, pns:[], grp:g}; secs.push(s); }
-      s.pns.push(pn);
+      if(!s.pns.includes(pn)) s.pns.push(pn);
     });
   }
   for(let i=secs.length-1;i>=0;i--) if(!secs[i].pns.length) secs.splice(i,1);   // 빈 카테고리는 상담 화면에 숨김
