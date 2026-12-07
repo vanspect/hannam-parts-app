@@ -948,6 +948,7 @@ let _appSet=null;
 function appSet(){ if(_appSet) return _appSet; const set=new Set();
   PRIMS().forEach(m=>{ baseSecs(m.id).forEach(x=>x.pns.forEach(pn=>set.add(pn))); poolOf(m.id).forEach(pn=>set.add(pn)); });
   Object.values(S.custom).forEach(c=>{ if(!c.noModel && PRIMS().some(m=>applicable(c.pn,m.id))) set.add(c.pn); });
+  Object.keys(DATA.fitment||{}).forEach(pn=>set.add(pn));
   _appSet=set; setTimeout(()=>{ _appSet=null; },0); return set; }
 const missModel = p => kindOf(p)!=="labor" && !appSet().has(p.pn);
 const PTYPES=[
@@ -1007,7 +1008,7 @@ const bikeImg = () => bikeImgOf(S.model);
 const baseSecs = mid => { const p=pmid(mid); return S.cats[p] || (DATA.models.find(m=>m.id===p)||{secs:[]}).secs; };
 function applicable(pn, mid){
   const c=S.custom[pn]; if(c){ if(c.allModels) return true; if(c.noModel || !(c.models||[]).length) return false; /* 전체 차종은 직접 체크했을 때만 */ const G=grp(mid); return c.models.some(x=>G.includes(x)); }
-  return baseSecs(mid).some(s=>s.pns.includes(pn)) || poolOf(mid).includes(pn);
+  return baseSecs(mid).some(s=>s.pns.includes(pn)) || poolOf(mid).includes(pn) || fitMatch(pn, mid);
 }
 const plan = () => (S.plans[S.model] ||= []);
 const deal = () => (S.deal[S.model] ||= {credit:0, cf:{}, discOn:true});
@@ -1033,6 +1034,10 @@ const gname = m => String(m?.ko||"").replace(TRIM_RE,"").trim() || m?.ko || "";
 const gkey = m => yearOf(m)+"|"+m.fam+"|"+gname(m);
 function pmid(id){ const m=DATA.models.find(x=>x.id===id); if(!m) return id; const k=gkey(m); const G=DATA.models.filter(x=>gkey(x)===k); return (G.find(x=>!x.custom)||G[0]).id; }
 const grp = id => { const m=DATA.models.find(x=>x.id===id); if(!m) return [id]; const k=gkey(m); return DATA.models.filter(x=>gkey(x)===k).map(x=>x.id); };
+/* 카탈로그 적용(fitment): data.json의 품번→적용차종. 서버 cats와 별개로 기본 적용을 깔아줌 */
+let _FITBY=null;
+function fitBy(){ if(_FITBY) return _FITBY; _FITBY={}; const f=DATA.fitment||{}; for(const pn in f){ for(const mid of f[pn]){ (_FITBY[mid] ||= new Set()).add(pn); } } return _FITBY; }
+const fitMatch = (pn, mid) => { const FB=fitBy(); return grp(mid).some(x=>FB[x] && FB[x].has(pn)); };
 const gImg = id => grp(id).map(x=>bikeImgOf(x)).find(Boolean) || "";
 const PRIMS_ALL = () => DATA.models.filter(m=>pmid(m.id)===m.id);
 const PRIMS = () => PRIMS_ALL().filter(m=>!yearOff(yearOf(m)));   // 화면용 (꺼진 연식 제외)
@@ -1365,6 +1370,18 @@ function sections(){
     if(!s){ s={name, pns:[]}; if(g) s.grp=g; secs.push(s); }
     if(!s.pns.includes(c.pn)) s.pns.push(c.pn);
   });
+  // 카탈로그 적용(fitment) 부품: 이 차종에 맞는 기본 부품을 부품 분류별로 묶음
+  { const fitpns=new Set(); grp(S.model).forEach(x=>{ const st=fitBy()[x]; if(st) st.forEach(pn=>fitpns.add(pn)); });
+    const already=new Set(secs.flatMap(x=>x.pns));
+    fitpns.forEach(pn=>{
+      if(already.has(pn) || isDel(pn) || S.custom[pn]) return;
+      const p=part(pn); if(!p || kindOf(p)==="labor") return;
+      const g=typeOf(p); const name=gLabel(g);
+      let s=secs.find(x=>x.name===name && (x.grp||null)===(g||null));
+      if(!s){ s={name, pns:[], grp:g}; secs.push(s); }
+      s.pns.push(pn);
+    });
+  }
   for(let i=secs.length-1;i>=0;i--) if(!secs[i].pns.length) secs.splice(i,1);   // 빈 카테고리는 상담 화면에 숨김
   { const inS=new Set(secs.flatMap(x=>x.pns)); const extra=poolOf(S.model).filter(pn=>!inS.has(pn) && !isDel(pn)); if(extra.length) secs.push({name:"기타 부품", pns:extra, pool:true}); }
   const sets = setsFor(S.model);
