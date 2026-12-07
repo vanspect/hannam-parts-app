@@ -925,12 +925,14 @@ const $ = id => document.getElementById(id);
 const model = () => DATA.models.find(m=>m.id===S.model) || DATA.models[0];
 function docId(k){ k=String(k); return /^[A-Za-z0-9_\-~:@+]+$/.test(k) && k!=="." && k!==".." ? k : "x-"+Array.from(new TextEncoder().encode(k)).map(b=>b.toString(16).padStart(2,"0")).join(""); }
 const isDel = pn => !S.custom[pn] && !!S.over[pn]?.deleted;
-function partRaw(pn){ const base = DATA.parts[pn] || S.custom[pn]; return base ? Object.assign({}, base, S.over[pn]||{}) : null; }
+function partRaw(pn){ const base = S.custom[pn] || DATA.parts[pn]; return base ? Object.assign({}, base, S.over[pn]||{}) : null; }
+/* 직접 추가(custom)와 기본(data.json)을 합치되 같은 품번은 한 번만 (custom 우선) */
+function allPKeys(){ return [...new Set(Object.keys(S.custom).concat(Object.keys(DATA.parts)))]; }
 function part(pn){
   const ti=String(pn).indexOf("~");   // 같은 품목을 여러 번 담은 것(공임 등): "품번~번호"
   if(ti>0){ const b=part(String(pn).slice(0,ti)); if(!b) return null; if(!b.pnShow && !isAuto(b.pn)) b.pnShow=b.pn; b._base=b.pn; b.pn=pn; return b; }
   if(isDel(pn)) return null;
-  const base = DATA.parts[pn] || S.custom[pn];
+  const base = S.custom[pn] || DATA.parts[pn];
   if(!base) return null;
   const p = Object.assign({}, base, S.over[pn]||{});
   if(!String(p.ko||"").trim()){ p._noname=true; p.ko = p.title || p.xen || p.pnShow || p.pn; }   // 이름 없이 등록한 부품: 영문명·품번으로 표시
@@ -1483,7 +1485,7 @@ function rList(){
     html += ps.map(p=>cardHTML(p)).join("");
   });
   if(q){   // 검색: 이 차종 목록 밖 부품도 찾아서 "적용 불가"로 흐리게
-    const others=[...Object.keys(DATA.parts),...Object.keys(S.custom)].filter(pn=>!shown.has(pn)).map(part).filter(p=>p && match(p) && !applicable(p.pn,S.model)).slice(0,40);
+    const others=allPKeys().filter(pn=>!shown.has(pn)).map(part).filter(p=>p && match(p) && !applicable(p.pn,S.model)).slice(0,40);
     if(others.length) html += `<div class="sec-title">다른 차종 부품 · 이 차종 적용 불가</div>` + others.map(p=>cardHTML(p,true)).join("");
   }
   const el=$("plist"); const st=el.scrollTop;
@@ -1933,14 +1935,14 @@ const pnKey = pn => String(pn||"").trim().toUpperCase().replace(/[\s\-_]/g,"");
 const revKey = pn => { const k=pnKey(pn); const m=k.match(/^(\d{7,})[A-Z]$/); return m?m[1]:k; };
 function dupPart(pn, except){
   const k=revKey(pn); if(!k || /^c-/i.test(pn)) return null;
-  const hit=[...Object.keys(DATA.parts),...Object.keys(S.custom)].find(x=>x!==except && !isDel(x) && (revKey(x)===k || (S.over[x]?.pnShow && revKey(S.over[x].pnShow)===k)));
+  const hit=allPKeys().find(x=>x!==except && !isDel(x) && (revKey(x)===k || (S.over[x]?.pnShow && revKey(S.over[x].pnShow)===k)));
   return hit ? part(hit) : null;
 }
 function partModels(pn){ return PRIMS().filter(m=>applicable(pn,m.id)).map(plabel); }
 /* 부품 분류 메뉴 (마우스 올리면 펼쳐짐) */
 function rPtMenu(){
   const q=($("mq").value||"").trim().toLowerCase(), mf_m=$("mmodel").value;
-  const base=[...Object.keys(S.custom), ...Object.keys(DATA.parts)].map(part).filter(Boolean).filter(p=>kindOf(p)!=="labor" && (!mf_m||applicable(p.pn,mf_m)));
+  const base=allPKeys().map(part).filter(Boolean).filter(p=>kindOf(p)!=="labor" && (!mf_m||applicable(p.pn,mf_m)));
   const cnt={}; base.forEach(p=>{ const k=typeOf(p)||"small"; cnt[k]=(cnt[k]||0)+1; if(kindOf(p)==="after") cnt.after=(cnt.after||0)+1; });
   const mname = mf_m ? (DATA.models.find(m=>m.id===mf_m)||{}).ko : "모든 차종";
   $("ptBtn").innerHTML = `부품 분류 <b>${view.ptype==="after"?"사외품":view.ptype?typeLabel(view.ptype):"전체"}</b> ▾`;
@@ -1968,7 +1970,7 @@ function rManageList(){
   const msel=$("mmodel");
   if(!msel.options.length || msel.dataset.sig!==selSig){ msel.innerHTML=`<option value="">모든 차종</option>`+modelOpts().replace(/<option value="" disabled selected>[^<]*<\/option>/,""); msel.dataset.sig=selSig; }
   const mf_m=msel.value;
-  const keys=[...Object.keys(S.custom), ...Object.keys(DATA.parts)];
+  const keys=allPKeys();
   if(mfFilter==="deleted"){
     if(selMode) selExit(false); rManageList._pns=[];
     const D=Object.keys(DATA.parts).filter(isDel).map(partRaw).filter(p=>!q||[p.pn,p.pnShow,p.ko,p.title].some(x=>String(x||"").toLowerCase().includes(q)));
@@ -2041,7 +2043,7 @@ function sfItems(){
 function sfSearch(){
   const q=$("sf-q").value.trim().toLowerCase(); const el=$("sf-res");
   if(!q){ el.innerHTML=""; return; }
-  const all=[...Object.keys(DATA.parts),...Object.keys(S.custom)].map(part).filter(Boolean);
+  const all=allPKeys().map(part).filter(Boolean);
   const hit=all.filter(p=>[p.pn,p.pnShow,p.ko,p.title,p.xen].some(x=>String(x||"").toLowerCase().includes(q))).slice(0,40);
   el.innerHTML = hit.length ? hit.map(p=>`<div class="prow" data-pn="${esc(p.pn)}" style="grid-template-columns:36px minmax(0,1fr) auto;padding:4px 6px">
     <div class="pth ${partImg(p)?"":"none"}" style="width:36px;height:36px;${partImg(p)?`background-image:url('${partImg(p)}')`:""}"></div>
@@ -2089,7 +2091,7 @@ function pkSearch(){
   const q=($("pk-q").value||"").trim().toLowerCase(); const el=$("pk-res");
   const cur=baseSecs(pk.mid).find(c=>c.name===pk.cat);
   if(!q||!cur){ el.innerHTML=""; return; }
-  const all=[...Object.keys(DATA.parts),...Object.keys(S.custom)].map(part).filter(Boolean);
+  const all=allPKeys().map(part).filter(Boolean);
   const hit=all.filter(p=>[p.pn,p.pnShow,p.ko,p.title,p.xen].some(x=>String(x||"").toLowerCase().includes(q))).slice(0,30);
   el.innerHTML = hit.map(p=>`<div class="prow" data-add-pn="${esc(p.pn)}" style="grid-template-columns:36px minmax(0,1fr) auto;padding:4px 6px">
     <div class="pth ${partImg(p)?"":"none"}" style="width:36px;height:36px;${partImg(p)?`background-image:url('${partImg(p)}')`:""}"></div>
@@ -2515,7 +2517,7 @@ function vcatSearch(){
   const q=($("vcat-q").value||"").trim().toLowerCase(); const el=$("vcat-res");
   const cats=baseSecs(vv.mid); const cur = vv.cat!=null ? cats[vv.cat] : null;
   if(!q || !cur){ el.innerHTML=""; return; }
-  const all=[...Object.keys(DATA.parts),...Object.keys(S.custom)].map(part).filter(Boolean);
+  const all=allPKeys().map(part).filter(Boolean);
   const hit=all.filter(p=>[p.pn,p.pnShow,p.ko,p.title,p.xen].some(x=>String(x||"").toLowerCase().includes(q))).slice(0,40);
   el.innerHTML = hit.map(p=>`<div class="prow" data-add-pn="${esc(p.pn)}" style="grid-template-columns:36px minmax(0,1fr) auto;padding:4px 6px">
     <div class="pth ${partImg(p)?"":"none"}" style="width:36px;height:36px;${partImg(p)?`background-image:url('${partImg(p)}')`:""}"></div>
