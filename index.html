@@ -903,7 +903,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215062847";
+const BUILD="20261215063108";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -3008,6 +3008,9 @@ function guideFor(pn){ const G=grp(S.model), en=G.map(mEn);
   const g=guides().find(g=>g.trigger===pn && (!(g.models||[]).length || G.some(m=>(g.models||[]).includes(m)) || (applicable(pn,S.model) && (g.models||[]).some(m=>en.includes(mEn(m))))));   /* 2027 같은 이름 차종도 적용 */ if(g) return g;
   /* 시시바 업라이트는 전부: 업라이트 + 도킹 + 등받이 패드 3개 세트 */
   const p=part(pn); if(!p) return null;
+  /* 투어링 로워 페어링: 엔진가드 필요 + 로드 글라이드 계열은 페어링 서포트도 (공식 장착 조건) */
+  if(isLowerFairing(p)) return {trigger:pn, name:"로워 페어링 세트", optional:true, memo:"로워 페어링 장착 시 엔진가드 필요 · 로드 글라이드는 페어링 서포트도 필요",
+    steps:[{type:"opts",label:"엔진가드 선택",pns:["49000284","49000285"]},{type:"opts",label:"페어링 서포트 선택 (로드 글라이드)",pns:["47201045","47201044"]}]};
   const role = isUpright(p) ? "upright" : dockOpts().some(o=>o.pn===pn) ? "dock" : padsFor().includes(pn) ? "pad" : null;
   if(!role) return null;
   const st=[{type:"upright",label:"시시바 업라이트 선택"},{type:"dock",label:"도킹 하드웨어 선택"},{type:"pad",label:"등받이 패드 선택"}].filter(x=>x.type!==role);
@@ -3017,6 +3020,7 @@ function dockOpts(){ const opts=[]; const seen=new Set();
   grp(S.model).forEach(mid=>{ const fb=fitBy()[mid]; if(fb) fb.forEach(pn=>{ if(seen.has(pn)) return; const p=part(pn); if(!p) return; const t=(p.ko||"")+(p.xen||"")+(p.title||""); if(/도킹|docking/i.test(t)){ seen.add(pn); const lab=/크롬|chrome/i.test(t)?"크롬":/블랙|black/i.test(t)?"블랙":(p.ko||p.title||pn); opts.push({pn,label:lab}); } }); });
   return opts; }
 function uprightsFor(){ return allPKeys().filter(pn=>{ const p=part(pn); return p && isUpright(p) && applicable(pn,S.model); }); }
+function isLowerFairing(p){ const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||""); return /fairing lower|lower fairing|lwr fair|로워 ?페어링/i.test(t) && !/support|서포트|guard|가드|speaker|스피커|vent|벤트|cap|캡|door|도어|glove|글러브|bag|백|bracket|브래킷/i.test(t); }
 function isUpright(p){ const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||""); return p.sub==="시시바" && !/\bbags?\b|\bracks?\b|백팩|가방|러기지/i.test(t); }
 /* 이 차종에 맞는 동승자 등받이 패드 목록 */
 function padsFor(){ const out=[]; const seen=new Set();
@@ -3055,6 +3059,10 @@ function gRun(){
     const one=opts.length===1, op=one?part(opts[0].pn):null;
     { const c={}; opts.forEach(o=>c[o.label]=(c[o.label]||0)+1); opts.forEach(o=>{ if(c[o.label]>1) o.label+=" "+(dPn(part(o.pn))||o.pn); }); }
     gBox(`<b>${esc(st.label||"도킹 하드웨어 선택")}</b><p>${one?"이 차종에 맞는 도킹이에요 · 눌러서 담기":"이 차종에 맞는 도킹을 고르세요 (시시바·랙 장착용)"}</p>${gCards(opts.map(o=>o.pn),"data-gpick")}`);
+  } else if(st.type==="opts"){
+    const O=st.pns.filter(x=>part(x) && applicable(x,S.model));
+    if(!O.length || O.some(x=>plan().includes(x))){ gflow.step++; gRun(); return; }
+    gBox(`<b>${esc(st.label)}</b><p>이 차종에 필요한 부품이에요 · 하나를 고르세요</p>${gCards(O,"data-gpick")}`);
   } else if(st.type==="upright"){
     const U=uprightsFor(); if(!U.length || U.some(x=>plan().includes(x))){ gflow.step++; gRun(); return; }
     gBox(`<b>${esc(st.label)}</b><p>이 차종에 맞는 시시바를 고르세요</p>${gCards(U,"data-gpick")}`);
