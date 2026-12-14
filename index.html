@@ -394,6 +394,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 .gpads{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2vh;margin-top:1.4vh;max-height:62vh;overflow:auto;padding:.2vh}
 .gpad{background:#26262a;border:2px solid #444;border-radius:1.2vh;padding:.8vh;cursor:pointer;color:#fff;text-align:left;display:flex;flex-direction:column;gap:.4vh;font:inherit}
 .gpad:hover{border-color:var(--orange)}
+.gpad.on{border-color:var(--orange);background:#3a2516;box-shadow:0 0 0 2px var(--orange) inset}
 .gpad i{display:block;height:15vh;background:#fff center/contain no-repeat;border-radius:.8vh}
 .gpad .gn{font-size:1.7vh;font-weight:800;line-height:1.3}.gpad .gp{font-size:1.3vh;color:#999}.gpad .gw{font-size:1.8vh;font-weight:900;color:var(--orange)}
 body>#cpop{z-index:300}
@@ -901,7 +902,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215041936";
+const BUILD="20261215042728";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1721,7 +1722,7 @@ function setupStaff(){
       const auto = setsFor(S.model).find(st=>st.auto && st.items[0]===pn);
       if(auto) addSet(auto.id); addBundle(pn);
       S.mode="overview"; rStaff(); push(); return; }
-    if(act==="rm"){ S.plans[S.model]=plan().filter(x=>baseOf(x)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; rStaff(); push(); return; }
+    if(act==="rm"){ removeBundle(pn); S.plans[S.model]=plan().filter(x=>baseOf(x)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; rStaff(); push(); return; }
     if(act==="img"){ imgTarget=pn; $("partImgFile").click(); return; }
     if(act==="edit"){ openEdit(pn); return; }
     if(act==="cplus"||act==="cminus"){ const p=part(pn); const pl=plan();
@@ -1734,7 +1735,7 @@ function setupStaff(){
       if(r.dataset.na) return;
       const pl=plan();
       if(!pl.some(k=>baseOf(k)===pn) && credBlocked()) return;
-      if(pl.some(k=>baseOf(k)===pn)){ S.plans[S.model]=pl.filter(k=>baseOf(k)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
+      if(pl.some(k=>baseOf(k)===pn)){ removeBundle(pn); S.plans[S.model]=plan().filter(k=>baseOf(k)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
       else { const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); addBundle(pn); }
       rStaff(); push(); return; }
     setFocus(pn);
@@ -1755,7 +1756,7 @@ function setupStaff(){
     if(act==="show" || (!act && !e.target.closest("button,input,select,textarea"))) setFocus(pn);
     if(act==="editprice"){ const box=e.target.closest("[data-act=editprice]"); const inp=box.nextElementSibling; box.style.display="none"; inp.style.display=""; inp.focus(); inp.select(); return; }
     if(act==="qplus"||act==="qminus"){ const p=part(pn); const q=qtyOf(p)+(act==="qplus"?1:-1); if(q<1) return; const Q=((S.pq ||= {})[S.model] ||= {}); if(q===baseQty(p)) delete Q[pn]; else Q[pn]=q; rStaff(); push(); return; }
-    if(act==="rm"){ pl.splice(i,1); if(S.pq?.[S.model]) delete S.pq[S.model][pn]; delete deal().cf[pn]; delete setOf()[pn]; rStaff(); push(); }
+    if(act==="rm"){ pl.splice(i,1); if(S.pq?.[S.model]) delete S.pq[S.model][pn]; delete deal().cf[pn]; delete setOf()[pn]; removeBundle(pn); rStaff(); push(); }
     if(act==="up"&&i>0){ [pl[i-1],pl[i]]=[pl[i],pl[i-1]]; rStaff(); push(); }
     if(act==="down"&&i<pl.length-1){ [pl[i+1],pl[i]]=[pl[i],pl[i+1]]; rStaff(); push(); }
     if(act==="pos"){ view.posTarget = view.posTarget===pn?null:pn; rPlan(); rMini(); }
@@ -2902,6 +2903,25 @@ function renderCust(){
 /* 이지클러치: 하나를 고르면 그 차종 '이지클러치' 칸의 구성품 전부 함께 담기 */
 function bundleFor(pn){ const L=S.cats[pmid(S.model)]||baseSecs(S.model); const sec=L.find(x=>/^이지\s*클러치/.test(x.name||"") && x.pns.includes(pn)); return sec ? sec.pns.filter(x=>x!==pn && part(x)) : []; }
 function addBundle(pn){ let n=0; bundleFor(pn).forEach(x=>{ if(!plan().includes(x)){ plan().push(x); n++; } }); if(n && MODE==="staff") toast(`이지클러치 구성품 ${n}개를 함께 담았어요`); return n; }
+function removeBundle(pn){ const B=bundleFor(pn); if(!B.length) return 0; const pl=plan(); let n=0;
+  B.forEach(x=>{ const i=pl.indexOf(x); if(i>=0){ pl.splice(i,1); n++; } delete setOf()[x]; delete deal().cf?.[x]; if(S.pq?.[S.model]) delete S.pq[S.model][x]; });
+  if(n && MODE==="staff") toast(`이지클러치 구성품 ${n}개도 함께 뺐어요`); return n; }
+/* 1인승 차량(카테고리에 '동승자 추가시' 칸이 있는 차종): 시시바 세트 뒤에 2인 시트·동승자 발판 마운트·발판·구조변경 공임까지 */
+function soloSec(){ const L=S.cats[pmid(S.model)]||baseSecs(S.model); return L.find(x=>/^동승자\s*추가/.test(x.name||"")); }
+const subsOfP = p => (p.subs&&p.subs.length) ? p.subs : (p.sub?[p.sub]:[]);
+const isMountP = p => /mount|support|마운트|서포트/i.test((p.title||"")+" "+(p.xen||"")+" "+(p.ko||""));
+function listFor(kind){ const out=[];
+  allPKeys().forEach(pn=>{ const p=part(pn); if(!p || !applicable(pn,S.model)) return; const sb=subsOfP(p);
+    if(kind==="seat2" && sb.includes("2인 시트")) out.push(pn);
+    else if(kind==="mount" && sb.includes("동승자 발판") && isMountP(p)) out.push(pn);
+    else if(kind==="peg" && sb.includes("동승자 발판") && !isMountP(p)) out.push(pn); });
+  const sec=soloSec(); if(sec) sec.pns.forEach(pn=>{ const p=part(pn); if(!p||out.includes(pn)) return; const sb=subsOfP(p);
+    if(kind==="seat2" && sb.includes("2인 시트")) out.push(pn); if(kind==="mount" && isMountP(p) && /peg|발판|풋/i.test((p.title||"")+(p.ko||""))) out.push(pn); });
+  return out; }
+function soloLabor(){ const sec=soloSec(); return sec ? sec.pns.find(x=>x==="/01" || (part(x) && kindOf(part(x))==="labor")) : null; }
+const SOLO_STEPS=[{type:"list",kind:"seat2",label:"2인 시트 선택"},{type:"list",kind:"mount",label:"동승자 발판 마운트 선택"},{type:"list",kind:"peg",multi:true,label:"동승자 발판 선택"},{type:"labor"}];
+function gCards(L, attr){ return `<div class="gpads">${L.map(pn=>{ const q=part(pn); const im=partImg(q); const pr=num(q.price);
+  return `<button class="gpad" ${attr}="${esc(pn)}"><i style="${im?`background-image:url('${im}')`:""}"></i><div class="gn">${esc(q.ko||q.title||q.xen||pn)}</div><div class="gp">${esc(dPn(q)||pn)}</div><div class="gw">${pr?won(pr):"가격 상담"}</div></button>`; }).join("")}</div>`; }
 function needsFor(p){ return [...new Set(p?.needs||[])].filter(pn=>pn!==p.pn && part(pn) && applicable(pn,S.model)); }
 function fitBlock(p){
   let h="";
@@ -2933,7 +2953,7 @@ function pickApply(pn){
   cpop.pn=null; $("cpop").classList.add("hidden"); renderCust(); push();
 }
 function pickRemove(pn){
-  S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; delete setOf()[pn];
+  removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; delete setOf()[pn];
   renderCust(); push();
 }
 /* ---------- 가이드 세트 (의존 자동화): 고르면 필요한 것 묶기 ---------- */
@@ -2960,13 +2980,15 @@ function gStart(g,pn){
       <div class="cp-acts"><button class="cp-no" data-g="only">이 제품만 담기</button><button class="cp-yes" data-g="set">세트구성 담기</button></div>`);
   } else gSet();
 }
-function gSet(){ const {g,pn}=gflow; if(!plan().includes(pn)){ plan().push(pn); setOf()[pn]=g.name; } gflow.step=0; push(); gRun(); }
+function gSet(){ const {g,pn}=gflow; if(!plan().includes(pn)){ plan().push(pn); setOf()[pn]=g.name; } gflow.step=0;
+  gflow.steps=[...g.steps]; if(soloSec() && g.steps.some(s=>s.type==="dock"||s.type==="pad")) gflow.steps.push(...SOLO_STEPS);
+  push(); gRun(); }
 function gOnly(){ const pn=gflow.pn; gflow=null;
   if(MODE==="customer"){ pickApply(pn); return; }
   gClose(); if(!plan().includes(pn)){ plan().push(pn); const auto=setsFor(S.model).find(st=>st.auto&&st.items[0]===pn); if(auto) addSet(auto.id); }
   S.mode="overview"; rStaff(); push(); }
 function gRun(){
-  const {g}=gflow||{}; if(!gflow) return; const st=g.steps[gflow.step];
+  const {g}=gflow||{}; if(!gflow) return; const st=(gflow.steps||g.steps)[gflow.step];
   if(!st){ gflow=null; gClose(); if(MODE!=="customer") S.mode="overview"; gRR(); push(); return; }
   if(st.type==="pick"){
     gBox(`<b>${esc(st.label||"선택")}</b><p>하나를 고르세요</p>
@@ -2978,14 +3000,22 @@ function gRun(){
     if(!opts.length || opts.some(o=>plan().includes(o.pn))){ gflow.step++; gRun(); return; }
     const one=opts.length===1, op=one?part(opts[0].pn):null;
     { const c={}; opts.forEach(o=>c[o.label]=(c[o.label]||0)+1); opts.forEach(o=>{ if(c[o.label]>1) o.label+=" "+(dPn(part(o.pn))||o.pn); }); }
-    gBox(`<b>${esc(st.label||"도킹 하드웨어 선택")}</b><p>${one?`${esc(op.ko||op.title||opts[0].pn)} <small style="color:var(--muted)">${esc(dPn(op)||opts[0].pn)}</small>`:"이 차종에 맞는 도킹을 고르세요 (시시바·랙 장착용)"}</p>
-      <div class="cp-acts">${opts.map(o=>`<button class="cp-yes" data-gpick="${esc(o.pn)}">${one?"담기":esc(o.label)+" 담기"}</button>`).join("")}</div>`);
+    gBox(`<b>${esc(st.label||"도킹 하드웨어 선택")}</b><p>${one?"이 차종에 맞는 도킹이에요 · 눌러서 담기":"이 차종에 맞는 도킹을 고르세요 (시시바·랙 장착용)"}</p>${gCards(opts.map(o=>o.pn),"data-gpick")}`);
   } else if(st.type==="pad" || (st.type==="cat" && /패드/.test(st.label||""))){
     const L=padsFor().filter(x=>!plan().includes(x));
     if(!L.length){ gflow.step++; gRun(); return; }
     gBox(`<b>${esc(st.label||"등받이 패드 선택")}</b><p>이 차종에 맞는 등받이 패드를 하나 고르세요</p>
       <div class="gpads">${L.map(pn=>{ const q=part(pn); const im=partImg(q); const pr=num(q.price);
         return `<button class="gpad" data-gpick="${esc(pn)}"><i style="${im?`background-image:url('${im}')`:""}"></i><div class="gn">${esc(q.ko||q.title||q.xen||pn)}</div><div class="gp">${esc(dPn(q)||pn)}</div><div class="gw">${pr?won(pr):"가격 상담"}</div></button>`; }).join("")}</div>`);
+  } else if(st.type==="list"){
+    const L=listFor(st.kind).filter(x=>!plan().includes(x));
+    if(!L.length){ gflow.step++; gRun(); return; }
+    gflow.sel=new Set();
+    gBox(`<b>${esc(st.label)}</b><p>${st.multi?"필요한 것을 모두 누른 뒤 [선택 담기] (좌·우 따로인 경우 둘 다)":"하나를 고르세요"}</p>${gCards(L, st.multi?"data-gtog":"data-gpick")}
+      ${st.multi?`<div class="cp-acts"><button class="cp-yes" data-gdone="1">선택 담기</button></div>`:""}`);
+  } else if(st.type==="labor"){
+    const lb=soloLabor(); if(lb && part(lb) && !plan().includes(lb)){ plan().push(lb); setOf()[lb]=g.name; if(MODE==="staff") toast("구조변경 대행 공임을 함께 담았어요"); }
+    gflow.step++; push(); gRun();
   } else if(st.type==="cat"){
     const cat=st.cat; gflow=null; gClose();
     if(sections().some(x=>x.name===cat)){ S.mode="pick"; S.pickCat=cat; } else if(MODE!=="customer") S.mode="overview";
@@ -2999,12 +3029,14 @@ function bindGPop(p){ p.addEventListener("click",e=>{
   const gc=e.target.closest("[data-g]"); if(gc){ gc.dataset.g==="set" ? gSet() : gOnly(); return; }
   const gp=e.target.closest("[data-gpick]"); if(gp){ gPick(gp.dataset.gpick); return; }
   if(e.target.closest("[data-gskip]")){ gSkip(); return; }
+  const gt=e.target.closest("[data-gtog]"); if(gt){ const x=gt.dataset.gtog; gflow.sel.has(x)?gflow.sel.delete(x):gflow.sel.add(x); gt.classList.toggle("on", gflow.sel.has(x)); return; }
+  if(e.target.closest("[data-gdone]")){ const {g}=gflow; gflow.sel.forEach(x=>{ if(part(x)&&!plan().includes(x)){ plan().push(x); setOf()[x]=g.name; } }); gflow.step++; push(); gRun(); return; }
   if(MODE!=="customer" && e.target===p){ gflow=null; gClose(); } }); }
 function setupCust(){
   $("customer").classList.remove("hidden");
   const pop=document.createElement("div"); pop.id="cpop"; pop.className="cpop hidden"; $("customer").appendChild(pop); bindGPop(pop);
   pop.addEventListener("click",e=>{
-    if(e.target.closest("[data-g],[data-gpick],[data-gskip]")) return;
+    if(e.target.closest("[data-g],[data-gpick],[data-gskip],[data-gtog],[data-gdone]")) return;
     const an=e.target.closest("[data-addneed]"); if(an){ const x=an.dataset.addneed; if(plan().includes(x)) pickRemove(x); else { plan().push(x); renderCust(); push(); } return; }
     const b=e.target.closest("[data-cp]"); if(b){ b.dataset.cp==="yes" ? pickApply(cpop.pn) : cPopHide(); return; }
     if(e.target===pop){ if(gflow){ gflow=null; } cPopHide(); } });
@@ -3107,7 +3139,7 @@ function setupMobile(){
   $("m-q").addEventListener("input",e=>{ mv.q=e.target.value; rMobile(); });
   $("m-list").onclick=e=>{ const mi=e.target.closest(".mi"); if(mi && !mi.classList.contains("none")){ const p=part(mi.closest("[data-mpn]").dataset.mpn); mZoom(partImg(p), p.ko||p.title||""); return; }
     const r=e.target.closest("[data-mpn]"); if(!r) return; const pn=r.dataset.mpn; const pl=plan();
-    if(pl.includes(pn)){ S.plans[S.model]=pl.filter(x=>x!==pn); delete deal().cf?.[pn]; }
+    if(pl.includes(pn)){ removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; }
     else { pl.push(pn); const st=setsFor(S.model).find(x=>x.auto&&x.items[0]===pn); if(st) addSet(st.id); const nb=addBundle(pn); toast(nb?`담았어요 · 이지클러치 구성품 ${nb}개 함께`:"담았어요"); }
     rMobile(); };
   $("m-cart").onclick=e=>{ const r=e.target.closest("[data-mpn]"), a=e.target.closest("[data-ma]")?.dataset.ma; if(!r||!a) return; const pn=r.dataset.mpn, p=part(pn);
