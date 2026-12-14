@@ -902,7 +902,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215042824";
+const BUILD="20261215042919";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -2914,7 +2914,7 @@ function listFor(kind){ const out=[];
   allPKeys().forEach(pn=>{ const p=part(pn); if(!p || !applicable(pn,S.model)) return; const sb=subsOfP(p);
     if(kind==="seat2" && sb.includes("2인 시트")) out.push(pn);
     else if(kind==="mount" && sb.includes("동승자 발판") && isMountP(p)) out.push(pn);
-    else if(kind==="peg" && sb.includes("동승자 발판") && !isMountP(p)) out.push(pn); });
+    else if(kind==="peg" && sb.includes("동승자 발판") && !isMountP(p) && !/hard\s*ware|하드웨어|insert|인서트/i.test((p.title||"")+" "+(p.ko||""))) out.push(pn); });
   const sec=soloSec(); if(sec) sec.pns.forEach(pn=>{ const p=part(pn); if(!p||out.includes(pn)) return; const sb=subsOfP(p);
     if(kind==="seat2" && sb.includes("2인 시트")) out.push(pn); if(kind==="mount" && isMountP(p) && /peg|발판|풋/i.test((p.title||"")+(p.ko||""))) out.push(pn); });
   return out; }
