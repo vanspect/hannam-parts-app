@@ -1374,7 +1374,9 @@ function rStaff(){
 }
 const setsFor = mk => { const G=grp(mk); return Object.values(S.sets).filter(x=>!(x.models||[]).length || x.models.some(y=>G.includes(y))); };
 function sections(){
-  const secs = baseSecs(S.model).map(s=>({name:s.name, pns:s.pns.filter(pn=>!isDel(pn))}));
+  // 큰 분류 이름(가방·러기지·랙 등)으로 저장된 카테고리는 품목별 세부 분류로 다시 나눔 — 직접 만든 이름의 카테고리는 그대로
+  const GEN=new Set(PT_ORDER.map(gLabel)); const regroup=[];
+  const secs = baseSecs(S.model).filter(s=>{ if(s.name!==REC_NAME && GEN.has(s.name)){ s.pns.forEach(pn=>{ if(!isDel(pn)) regroup.push(pn); }); return false; } return true; }).map(s=>({name:s.name, pns:s.pns.filter(pn=>!isDel(pn))}));
   const G=grp(S.model);
   Object.values(S.custom).filter(c=>c.allModels || ((c.models||[]).length ? c.models.some(x=>G.includes(x)) : kindOf(c)==="labor")).forEach(c=>{   /* 차종 미지정 부품은 상담 목록에 안 나옴 (공임 제외) */
     // 카테고리를 안 정한 직접 추가 부품은 '부품 분류'(가방·러기지·랙 등) 이름의 카테고리로 묶음
@@ -1386,9 +1388,9 @@ function sections(){
   });
   // 카탈로그 적용(fitment) 부품: 이 차종에 맞는 기본 부품을 부품 분류별로 묶음
   { const fitpns=new Set(); grp(S.model).forEach(x=>{ const st=fitBy()[x]; if(st) st.forEach(pn=>fitpns.add(pn)); });
-    const already=new Set(secs.flatMap(x=>x.pns));
-    fitpns.forEach(pn=>{
-      if(already.has(pn) || isDel(pn) || S.custom[pn]) return;
+    const already=new Set(secs.flatMap(x=>x.pns)); const RG=new Set(regroup);
+    [...regroup, ...fitpns].forEach(pn=>{
+      if(already.has(pn) || isDel(pn) || (S.custom[pn] && !RG.has(pn))) return;
       const p=part(pn); if(!p || kindOf(p)==="labor") return;
       const g=typeOf(p); const name=(p.sub && p.subg===g) ? p.sub : gLabel(g);   // 품목별 세부 분류 (예: 새들백·스윙암백 / 러기지 랙·고정끈)
       let s=secs.find(x=>x.name===name);
