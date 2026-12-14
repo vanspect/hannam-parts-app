@@ -902,7 +902,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215060646";
+const BUILD="20261215061908";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1077,7 +1077,7 @@ const YEARS = () => { const L=YEARS_ALL().filter(y=>!yearOff(y)); return L.lengt
 function fixYear(){ if(!YEARS().includes(view.year)){ view.year=YEARS()[0]; } }
 const ymodels = () => { fixYear(); return DATA.models.filter(m=>yearOf(m)===view.year); };
 /* 트림 묶음: "스트리트 글라이드 크롬트림" / "… 블랙트림" → 부품·카테고리·장착 위치는 "스트리트 글라이드" 하나로 */
-const TRIM_RE = /\s*(크롬|블랙|chrome|black)?\s*트림\s*$/i;
+const TRIM_RE = /\s*((크롬|블랙|chrome|black)?\s*트림|레이스\s*휠|캐스트\s*휠)\s*$/i;   // 트림·휠만 다른 같은 차종은 부품 공유
 const gname = m => String(m?.ko||"").replace(TRIM_RE,"").trim() || m?.ko || "";
 const gkey = m => yearOf(m)+"|"+m.fam+"|"+gname(m);
 function pmid(id){ const m=DATA.models.find(x=>x.id===id); if(!m) return id; const k=gkey(m); const G=DATA.models.filter(x=>gkey(x)===k); return (G.find(x=>!x.custom)||G[0]).id; }
