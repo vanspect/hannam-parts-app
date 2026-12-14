@@ -1629,7 +1629,9 @@ let selSig="";
 function fillModelSel(){
   const sel=$("modelSel"); const sig=DATA.models.map(m=>m.id+m.ko+m.en+yearOf(m)+isHidden(m.id)).join("|")+S.model+view.year;
   if(sig!==selSig){ selSig=sig; sel.innerHTML = modelOpts(m=>!isHidden(m.id)||m.id===S.model).replace(/<option value="([^"]+)">([^<]*)<\/option>/g,(a,id,ko)=>{ const m=DATA.models.find(x=>x.id===id); return `<option value="${id}">${ko} · ${esc(m?.en||"")}</option>`; }); rYears(); }
-  // 꺼진 연식(2027 등)의 차종이 남아 있으면 지금 연식의 첫 차종으로 바꿈
+  // 지금 차종이 다른 연식(켜져 있는 연식)이면 차종은 그대로 두고 연식 표시를 그 차종 연식으로 맞춤 (다른 화면에서 2027 차종을 골랐을 때 나잇스터로 돌아가던 문제)
+  { const cm=DATA.models.find(m=>m.id===S.model); if(cm && yearOf(cm)!==view.year && YEARS().includes(yearOf(cm))){ view.year=yearOf(cm); try{ localStorage.setItem("hd_year",view.year); }catch(e){} selSig=""; return fillModelSel(); } }
+  // 꺼진 연식의 차종이 남아 있으면 지금 연식의 첫 차종으로 바꿈
   if(!ymodels().some(m=>m.id===S.model)){ const L=ymodels().filter(m=>!isHidden(m.id)); if(L.length){ S.model=L[0].id; S.mode="idle"; S.focus=null; selSig=""; setTimeout(()=>{ rStaff(); push(); },0); } }
   if(ymodels().some(m=>m.id===S.model) && sel.value!==S.model) sel.value=S.model;
 }
