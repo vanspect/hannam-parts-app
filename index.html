@@ -1162,7 +1162,9 @@ function mergeTrims(){
 }
 function modelOpts(f){ const L=ymodels().filter(f||(()=>true)); if(!L.length) return `<option value="" disabled selected>${esc(view.year)}년 차량이 아직 없어요</option>`;
   return [...new Set(L.map(m=>m.fam))].map(fm=>`<optgroup label="${esc(fm)}">`+L.filter(m=>m.fam===fm).map(m=>`<option value="${esc(m.id)}">${esc(m.ko)}${m.__en?` · ${esc(m.en)}`:""}</option>`).join("")+`</optgroup>`).join(""); }
-function yearBar(){ return YEARS().map(y=>`<button class="btn sm ${y===view.year?"on":""}" data-year="${y}">${y}</button>`).join(""); }
+/* 연식 버튼: 누를 때마다 다음 연식으로 바뀜 (2026 ⇄ 2027) */
+function yearBar(){ const L=YEARS(); const i=Math.max(0,L.indexOf(view.year)); const nx=L[(i+1)%L.length];
+  return `<button class="btn sm on yrtog" data-year="${L.length>1?nx:view.year}" title="${L.length>1?`누르면 ${nx}년식으로 바뀌어요`:""}">${esc(view.year)}${L.length>1?` <span style="opacity:.75;font-weight:600">⇄</span>`:""}</button>`; }
 function rYears(){ document.querySelectorAll(".yrbar").forEach(el=>el.innerHTML=yearBar()); }
 function setYear(y){
   view.year=y; try{ localStorage.setItem("hd_year",y); }catch(e){}
