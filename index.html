@@ -1422,7 +1422,8 @@ function sections(){
         if(!mv.length) return;
         if(!ln){ ln={name:"라이너·오거나이저", pns:[], grp:"bag", fit:true}; const i=secs.indexOf(sec); secs.splice(fit.includes(sec)?i+1:secs.length,0,ln); fit.push(ln); }
         sec.pns=sec.pns.filter(pn=>!mv.includes(pn)); mv.forEach(pn=>{ if(!ln.pns.includes(pn)) ln.pns.push(pn); });
-      }); }
+      });
+      if(ln){ secs.splice(secs.indexOf(ln),1); let at=secs.findIndex(x=>x.fit && x.name==="투어팩"); if(at<0){ secs.forEach((x,i)=>{ if(x.grp==="bag") at=i; }); } secs.splice(at<0?secs.length:at+1,0,ln); } }
     // 품목 순서: 투어팩은 스포트 → 그랜드 → 킹 → 찹 순, 그다음 색상 코드(품번 뒤 영문)끼리 모아서 — 새들백·로워 페어링 등도 같은 색상 순서
     const tpRank = t => /sport/i.test(t)||/스포트|스포츠/.test(t) ? 0 : /grand/i.test(t)||/그랜드/.test(t) ? 1 : /\bking\b/i.test(t)||/킹/.test(t) ? 2 : /chop/i.test(t)||/찹/.test(t) ? 3 : 4;
     const colorOf = pn => { const m=String(pn).match(/^\d{8}([A-Z]{2,3})$/); return m ? m[1] : ""; };
