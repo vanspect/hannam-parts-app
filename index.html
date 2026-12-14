@@ -903,7 +903,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215063108";
+const BUILD="20261215064118";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1475,7 +1475,8 @@ function sections(){
       const key=pn=>{ const p=part(pn)||{}; const t=[p.xen,p.title,p.ko].join(" ");
         const lug=!!colorOf(pn) || (/tour-?pak|투어팩/i.test(t) && !/lin(er|ing)|lock|락|organizer|오거나이저|travel|트래블|pad|패드|rack|랙|light|lamp|라이트|cover|커버|mount|hardware|bracket|wall|월|net|spoiler|trim/i.test(t));
         const sup = /^(새들백|스윙암백)$/.test(sec.name) && /support|bracket|rail|guard|mount|서포트|브래킷|레일|가드|마운트/i.test(t) ? 1 : 0;   // 가방 먼저, 서포트는 뒤에
-        return [tp ? (lug ? tpRank(t) : 9) : sup, colorOf(pn) ? 1 : 0, colorOf(pn), baseNo(pn)]; };
+        const flat = /flat-?\s*out|플랫\s*아웃|플렛\s*아웃|플랫아웃/i.test(t) ? 1 : 0;   // 플랫아웃바 품목은 한데 모아 뒤쪽에
+        return [tp ? (lug ? tpRank(t) : 9) : sup, flat, colorOf(pn) ? 1 : 0, colorOf(pn), baseNo(pn)]; };
       const K=new Map(sec.pns.map(pn=>[pn,key(pn)]));
       sec.pns.sort((a,b)=>{ const x=K.get(a), y=K.get(b); for(let i=0;i<x.length;i++){ if(x[i]<y[i]) return -1; if(x[i]>y[i]) return 1; } return 0; });
     });
