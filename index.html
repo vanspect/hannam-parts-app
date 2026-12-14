@@ -284,6 +284,20 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 .f-points{margin:3vh 0;display:flex;flex-direction:column;gap:1.3vh}
 .f-points div{font-size:2.4vh;line-height:1.45;padding-left:3vh;position:relative}
 .f-points div:before{content:"";position:absolute;left:0;top:1.1vh;width:1.3vh;height:1.3vh;border-radius:50%;background:var(--orange)}
+.f-fit{font-size:1.7vh;color:#d9d5cc;background:rgba(255,255,255,.05);border-radius:.6vh;padding:1.1vh 1.5vh;margin-bottom:1.6vh;line-height:1.55;white-space:pre-line;max-height:16vh;overflow:auto}
+.f-fit b{display:block;color:var(--orange);font-size:1.6vh;margin-bottom:.4vh}
+.f-fit.en{font-size:1.45vh;color:#a9a59d}
+.f-chk{font-size:1.7vh;color:#ffd27a;margin-bottom:1.4vh}
+.f-needs{margin-bottom:2vh}.f-needs b{display:block;color:var(--orange);font-size:1.7vh;margin-bottom:.6vh}
+.f-needs .nd{display:flex;align-items:center;gap:1.2vh;padding:.7vh 0;border-top:1px solid rgba(255,255,255,.08);font-size:1.8vh}
+.f-needs .nd i{width:6vh;height:6vh;border-radius:.6vh;background:#fff center/contain no-repeat;flex:none}
+.f-needs .nd span{flex:1;min-width:0}.f-needs .nd em{font-style:normal;color:var(--muted);font-size:1.5vh;display:block}
+.f-needs .nd button{font-size:1.6vh;padding:.6vh 1.2vh;border-radius:.6vh;border:1px solid var(--orange);background:none;color:var(--orange);cursor:pointer}
+.f-needs .nd button.on{background:var(--orange);color:#fff}
+.cp-needs{margin-top:1.2vh;text-align:left;font-size:1.8vh;color:#e8e4dc;max-height:22vh;overflow:auto}
+.cp-needs b{display:block;color:var(--orange);font-size:1.7vh;margin-bottom:.4vh}
+.cp-needs label{display:flex;gap:1vh;align-items:center;padding:.5vh 0;cursor:pointer}
+.cp-needs label small{color:var(--muted);margin-left:auto}
 .f-need{font-size:1.9vh;color:#ffb488;background:rgba(242,106,27,.1);border-left:.5vh solid var(--orange);padding:1.2vh 1.6vh;border-radius:.6vh;margin-bottom:2.4vh;line-height:1.5}
 .f-price{font-size:6vh;font-weight:900}
 .f-price small{font-size:1.8vh;color:var(--muted);font-weight:500;margin-left:1vh}
@@ -1455,6 +1469,8 @@ function rowHTML(p, na){
         ${p.usd?`<span>US $${esc(p.usd)}</span>`:""}
       </div>
       ${p.memo?`<div class="pn-memo">${esc(p.memo)}</div>`:""}
+      ${(()=>{ const nd=needsFor(p); return (nd.length||p.chk)?`<div class="pn-memo" style="color:#ffd27a">${p.chk?"⚠ 장착 확인 필요 ":""}${nd.length?"＋함께 필요: "+nd.map(x=>{const q=part(x); return esc((q.ko||q.title||x)+" "+(dPn(q)||x));}).join(", "):""}</div>`:""; })()}
+      ${(p.fitko||p.fiten)?`<div class="pn-memo" style="color:#a9a59d;white-space:normal" title="${esc(p.fiten||"")}">${esc((p.fitko||p.fiten).slice(0,160))}${(p.fitko||p.fiten).length>160?"…":""}</div>`:""}
     </div>
     <div class="pr-r"><b>${num(p.price)||p.free?won(lineTotal(p)):"-"}</b>${qtyNote(p)}
       <div style="display:flex;gap:4px"><button class="btn sm" data-act="edit">수정</button>
@@ -2729,6 +2745,7 @@ function renderCust(){
         ${dPn(p)?`<div class="f-no">P/N ${esc(dPn(p))}</div>`:""}
         ${pts}
         ${p.need?`<div class="f-need">${esc(p.need)}</div>`:""}
+        ${fitBlock(p)}
         ${curPreYear()?`<div class="f-price" style="color:#ffb488">${curPreYear()}년 입고 예정<small style="color:var(--muted)">가격 미정 · 입고 후 안내</small></div>`:(base||p.free?`<div class="f-price">${won(base)}<small>정상소비자가</small></div>`:`<div class="f-price" style="font-size:2.6vh;color:var(--muted)">가격은 상담 시 안내해 드립니다</div>`)}
         ${dealLine}
         ${S.showLabor&&p.hrs?`<div class="f-labor">장착 공임 ${won(laborOf(p))} 별도</div>`:""}
@@ -2795,6 +2812,18 @@ function renderCust(){
     </div></div>`;
   const cl=$("cList"); if(cl){ cl.scrollTop=custScroll; cl.onscroll=()=>{ custScroll=cl.scrollTop; }; if(cl.scrollHeight>cl.clientHeight+4) cl.insertAdjacentHTML("afterend",`<div class="c-more">▼ 마우스 휠로 아래 품목을 더 보실 수 있어요</div>`); }
 }
+/* 함께 필요한 부품: 이 차종에 맞고 등록된 부품만 */
+function needsFor(p){ return [...new Set(p?.needs||[])].filter(pn=>pn!==p.pn && part(pn) && applicable(pn,S.model)); }
+function fitBlock(p){
+  let h="";
+  if(p.chk) h+=`<div class="f-chk">⚠ 이 차종 장착 가능 여부는 상담 시 한 번 더 확인해 드립니다</div>`;
+  if(p.fitko) h+=`<div class="f-fit"><b>장착 안내</b>${esc(p.fitko)}</div>`;
+  else if(p.fiten) h+=`<div class="f-fit en"><b>장착 조건 (원문)</b>${esc(p.fiten)}</div>`;
+  const nd=needsFor(p); const inP=new Set(plan());
+  if(nd.length) h+=`<div class="f-needs"><b>함께 필요한 부품</b>${nd.map(pn=>{ const q=part(pn); const im=partImg(q);
+    return `<div class="nd"><i style="${im?`background-image:url('${im}')`:""}"></i><span>${esc(q.ko||q.title||q.xen||pn)}<em>${esc(dPn(q)||pn)} · ${num(q.price)?won(num(q.price)):"가격 상담"}</em></span><button data-addneed="${esc(pn)}" class="${inP.has(pn)?"on":""}">${inP.has(pn)?"담김 ✓":"함께 담기"}</button></div>`; }).join("")}</div>`;
+  return h;
+}
 function csub(p){ return (p.points||[]).length ? p.points.join(" · ") : (p.title||p.xen||""); }
 /* 고객 화면에서 고르기: 누르면 테두리 표시 + 적용/취소 창 → 적용하면 견적에 담김. 적용된 걸 다시 누르면 해제 */
 const cpop = {pn:null};
@@ -2803,12 +2832,14 @@ function cPopShow(pn){
   const cy=curPreYear();
   $("cpop").innerHTML = `<div class="cp-box"><div class="cp-im ${im?"":"none"}" style="${im?`background-image:url('${im}')`:""}"></div>
     <div class="cp-tx"><b>${esc(p.ko||p.title)}</b><span${cy?' style="color:#ffb488"':''}>${cy?`${cy}년 입고예정 · 가격 미정`:(num(p.price)||p.free?won(lineTotal(p))+(baseQty(p)>1?` (${baseQty(p)}개)`:""):"상담 시 안내")}</span><p>이 제품을 견적에 적용할까요?</p>
+    ${(()=>{ const nd=needsFor(p).filter(x=>!plan().includes(x)); return nd.length?`<div class="cp-needs"><b>함께 필요한 부품</b>${nd.map(x=>{const q=part(x); return `<label><input type="checkbox" data-need="${esc(x)}" checked> ${esc(q.ko||q.title||q.xen||x)}<small>${num(q.price)?won(num(q.price)):""}</small></label>`;}).join("")}</div>`:""; })()}
     <div class="cp-acts"><button class="cp-no" data-cp="no">취소</button><button class="cp-yes" data-cp="yes">적용</button></div></div></div>`;
   $("cpop").classList.remove("hidden"); renderCust();
 }
 function cPopHide(){ cpop.pn=null; $("cpop").classList.add("hidden"); renderCust(); }
 function pickApply(pn){
   if(!part(pn)) return;
+  document.querySelectorAll("#cpop [data-need]:checked").forEach(c=>{ const x=c.dataset.need; if(part(x) && !plan().includes(x)) plan().push(x); });
   if(!plan().includes(pn)){ plan().push(pn); const auto=setsFor(S.model).find(st=>st.auto&&st.items[0]===pn); if(auto) addSet(auto.id); }
   cpop.pn=null; $("cpop").classList.add("hidden"); renderCust(); push();
 }
@@ -2860,9 +2891,11 @@ function setupCust(){
     const gc=e.target.closest("[data-g]"); if(gc){ gc.dataset.g==="set" ? gSet() : gOnly(); return; }
     const gp=e.target.closest("[data-gpick]"); if(gp){ gPick(gp.dataset.gpick); return; }
     if(e.target.closest("[data-gskip]")){ gSkip(); return; }
+    const an=e.target.closest("[data-addneed]"); if(an){ const x=an.dataset.addneed; if(plan().includes(x)) pickRemove(x); else { plan().push(x); renderCust(); push(); } return; }
     const b=e.target.closest("[data-cp]"); if(b){ b.dataset.cp==="yes" ? pickApply(cpop.pn) : cPopHide(); return; }
     if(e.target===pop){ if(gflow){ gflow=null; } cPopHide(); } });
   $("c-view").addEventListener("click",e=>{
+    { const an=e.target.closest("[data-addneed]"); if(an){ const x=an.dataset.addneed; if(plan().includes(x)) pickRemove(x); else { plan().push(x); renderCust(); push(); } return; } }
     if(e.target.closest("[data-focus-back]")){ S.mode="overview"; S.focus=null; renderCust(); push(); return; }
     const cf=e.target.closest("[data-cfocus]"); if(cf){ S.mode="focus"; S.focus=cf.dataset.cfocus; renderCust(); push(); return; }
     if(e.target.closest("[data-show-applied]")){ S.mode="pick"; S.pickCat="__applied"; renderCust(); push(); return; }
