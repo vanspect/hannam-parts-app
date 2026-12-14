@@ -1279,6 +1279,7 @@ function push(){                             // 상담 진행 상태: 다른 창
     push._n[k]=n; }
   const st = liveState(); lastLiveT = st.t;
   try{ room && room.emit("live", st); }catch(e){}
+  try{ localStorage.setItem("hp_lastModel", S.model); }catch(e){}
   clearTimeout(liveT); liveT=setTimeout(()=>write("live/session", liveState()), 400);
 }
 async function uploadImg(blob){
@@ -1300,7 +1301,7 @@ let renderT=null;
 function rerender(){ clearTimeout(renderT); renderT=setTimeout(()=>{ MODE==="customer" ? renderCust() : MODE==="mobile" ? rMobile() : rStaff(); },60); }
 function applyLive(d){
   if(!d) return;
-  if(d.model && DATA.models.some(m=>m.id===d.model)) S.model=d.model;
+  if(d.model && DATA.models.some(m=>m.id===d.model)){ S.model=d.model; try{ localStorage.setItem("hp_lastModel", S.model); }catch(e){} }
   ["mode","focus","pickCat","pickFrom","color","plans","pp","pq","deal","setOf"].forEach(k=>{ if(d[k]!==undefined) S[k]=JSON.parse(JSON.stringify(d[k])); });
   ["showLabor","showBike","cname"].forEach(k=>{ if(d[k]!==undefined) S[k]=d[k]; });
   if(d.rate!=null) S.rate=d.rate; if(d.discRate!=null) S.discRate=d.discRate; if(d.laborPct!=null) S.laborPct=d.laborPct;
@@ -1312,7 +1313,7 @@ async function askName(){ push._asking=true;
   if(v!=null){ S.cname=v; const el=$("cname"); if(el) el.value=v; push(); } }
 function freshQuote(){ S.cname=""; S.plans={}; S.pp={}; S.pq={}; S.setOf={}; S.deal={}; S.mode="idle"; S.focus=null; S.pickCat=null; S.pickFrom=null; }
 let maskDone=false;
-function hideMask(){ if(maskDone) return; const need = MODE==="customer"||MODE==="mobile" ? ["over","custom","colors","cats","cmodels","mnames"] : ["over","custom","colors","cats","cmodels","mnames","pos"];
+function hideMask(){ if(maskDone) return; const need = MODE==="mobile" ? ["over","custom","colors","cats","cmodels","mnames"] : MODE==="customer" ? ["over","custom","colors","cats","cmodels","mnames","live"] : ["over","custom","colors","cats","cmodels","mnames","pos","live"];
   if(!need.every(x=>LOADED.has(x))) return; maskDone=true; rerender(); const m=$("loadmask"); if(m){ m.classList.add("hide"); setTimeout(()=>m.remove(),300); } }
 function subscribe(){
   setTimeout(()=>{ maskDone=true; const m=$("loadmask"); if(m){ m.classList.add("hide"); setTimeout(()=>m.remove(),300); } }, 12000);  // 아무리 늦어도 12초 뒤엔 보여줌
@@ -1341,7 +1342,7 @@ function subscribe(){
       // 처음 열 때 이어받고, 이후엔 다른 창(고객 화면 선택 등)에서 바뀐 것만 따라감
       if(MODE!=="mobile" && (firstLive || (v.src!==SRC && (v.t||0) > lastLiveT))){ applyLive(v); lastLiveT=v.t||0; if(firstLive && MODE==="staff") freshQuote(); }
     }
-    if(!d.metadata.fromCache){ if(firstLive && MODE==="staff"){ freshQuote(); push(); } firstLive=false; ok(); }
+    if(!d.metadata.fromCache){ if(firstLive && MODE==="staff"){ freshQuote(); push(); } firstLive=false; ok(); LOADED.add("live"); hideMask(); }
     rerender();
   }, fail);
 }
@@ -3021,7 +3022,8 @@ function setupMobile(){
   try{ DATA = await (await fetch("data.json")).json(); }
   catch(e){ document.body.innerHTML='<p style="padding:40px;color:#ccc">데이터 파일을 불러오지 못했어요. 새로고침해 주세요.</p>'; return; }
   BASE = DATA.models.map(m=>({...m})); rebuildModels();
-  S.model = DATA.models.find(m=>m.id==="FXBR")?.id || DATA.models[0].id;
+  { let last=null; try{ last=localStorage.getItem("hp_lastModel"); }catch(e){}   // 마지막에 보던 차종으로 시작 (서버 값이 오기 전 잠깐 다른 차종이 보이는 것 방지)
+    S.model = (last && DATA.models.some(m=>m.id===last)) ? last : (DATA.models.find(m=>m.id==="FXBR")?.id || DATA.models[0].id); }
   if(MODE==="customer") setupCust(); else if(MODE==="mobile") setupMobile(); else setupStaff();
   if(!window.claude || !window.claude.use){ setSync(false,"저장 안 됨 (Claude 밖에서 열림)"); const m=$("loadmask"); if(m) m.remove(); return; }
   try{
