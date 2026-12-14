@@ -508,7 +508,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
         <button id="wipeCats"><b>차종 초기화</b><small>권장 옵션만 남기고 모든 차종의 나머지 카테고리·부품 연결을 비워요 (되돌리려면 백업 필요)</small></button>
       </div></div>
     <span class="hint" id="sync" title="서버 저장 상태">연결 중…</span>
-    <a class="btn" href="https://claude.ai/artifact/BiowdMLDibZYfFDqffXQw4#m" target="_blank" rel="noopener" style="text-decoration:none;margin-right:6px" title="휴대폰에서 이 주소를 열면 간편 견적 화면이 나와요">📱 모바일</a><a class="btn primary" id="custOpen" href="https://claude.ai/artifact/BiowdMLDibZYfFDqffXQw4#customer" target="_blank" rel="noopener" style="text-decoration:none" title="새 창으로 열어 오른쪽 모니터로 옮기고, 화면을 더블클릭하면 전체 화면">고객 화면</a>
+    <a class="btn" href="https://hannam-parts-app.vercel.app/#m" target="_blank" rel="noopener" style="text-decoration:none;margin-right:6px" title="휴대폰에서 이 주소를 열면 간편 견적 화면이 나와요">📱 모바일</a><a class="btn primary" id="custOpen" href="https://hannam-parts-app.vercel.app/#customer" target="_blank" rel="noopener" style="text-decoration:none" title="새 창으로 열어 오른쪽 모니터로 옮기고, 화면을 더블클릭하면 전체 화면">고객 화면</a>
   </div>
 
   <!-- ========== 상담 탭 ========== -->
@@ -895,7 +895,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
-const BUILD="20261215011547";
+const BUILD="20261215011945";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
