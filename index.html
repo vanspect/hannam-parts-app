@@ -902,7 +902,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215042919";
+const BUILD="20261215043415";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -2918,7 +2918,12 @@ function listFor(kind){ const out=[];
   const sec=soloSec(); if(sec) sec.pns.forEach(pn=>{ const p=part(pn); if(!p||out.includes(pn)) return; const sb=subsOfP(p);
     if(kind==="seat2" && sb.includes("2인 시트")) out.push(pn); if(kind==="mount" && isMountP(p) && /peg|발판|풋/i.test((p.title||"")+(p.ko||""))) out.push(pn); });
   return out; }
-function soloLabor(){ const sec=soloSec(); return sec ? sec.pns.find(x=>x==="/01" || (part(x) && kindOf(part(x))==="labor")) : null; }
+function soloLabor(){ const sec=soloSec(); const x=sec ? sec.pns.find(x=>x==="/01" || (part(x) && kindOf(part(x))==="labor")) : null; return x || (part("/01") ? "/01" : null); }
+/* 스포스터 S: 동승자 풋페그 마운트 → 풋페그 좌·우 → 시트(선다우너 필리온+솔로) 추가 또는 순정 유지 → 구조변경 공임 */
+const SPORTS_IDS=["RH1250S","Y27SPORTSTERS"];
+const SPORTS_STEPS=[{type:"auto",pns:["50502192A","50500726","50500609"],label:"동승자 풋페그 마운트 + 풋페그(좌·우)"},
+  {type:"choice",label:"동승자 시트",opts:[{label:"선다우너 시트로 교체",pns:["52400251","52000510"]},{label:"순정 시트 유지",pns:[]}]},{type:"labor"}];
+const isSports = () => grp(S.model).some(m=>SPORTS_IDS.includes(m));
 const SOLO_STEPS=[{type:"list",kind:"seat2",label:"2인 시트 선택"},{type:"list",kind:"mount",label:"동승자 발판 마운트 선택"},{type:"list",kind:"peg",multi:true,label:"동승자 발판 선택"},{type:"labor"}];
 function gCards(L, attr){ return `<div class="gpads">${L.map(pn=>{ const q=part(pn); const im=partImg(q); const pr=num(q.price);
   return `<button class="gpad" ${attr}="${esc(pn)}"><i style="${im?`background-image:url('${im}')`:""}"></i><div class="gn">${esc(q.ko||q.title||q.xen||pn)}</div><div class="gp">${esc(dPn(q)||pn)}</div><div class="gw">${pr?won(pr):"가격 상담"}</div></button>`; }).join("")}</div>`; }
@@ -2962,7 +2967,7 @@ function guideFor(pn){ const g=guides().find(g=>g.trigger===pn && (!(g.models||[
   /* 시시바 업라이트는 전부: 업라이트 + 도킹 + 등받이 패드 3개 세트 */
   const p=part(pn); if(p && isUpright(p)) return {trigger:pn, name:"시시바 세트", optional:true, memo:"시시바 = 업라이트 + 도킹 + 등받이 패드", steps:[{type:"dock",label:"도킹 하드웨어 선택"},{type:"pad",label:"등받이 패드 선택"}]};
   return null; }
-function isUpright(p){ const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||""); return p.sub==="시시바" && /upright|업라이트/i.test(t) && !/\bbags?\b|\bracks?\b|백팩|가방|러기지/i.test(t); }
+function isUpright(p){ const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||""); return p.sub==="시시바" && !/\bbags?\b|\bracks?\b|백팩|가방|러기지/i.test(t); }
 /* 이 차종에 맞는 동승자 등받이 패드 목록 */
 function padsFor(){ const out=[]; const seen=new Set();
   allPKeys().forEach(pn=>{ if(seen.has(pn)) return; const p=part(pn); if(!p || p.sub!=="동승자 등받이") return; const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||"");
@@ -2981,7 +2986,7 @@ function gStart(g,pn){
   } else gSet();
 }
 function gSet(){ const {g,pn}=gflow; if(!plan().includes(pn)){ plan().push(pn); setOf()[pn]=g.name; } gflow.step=0;
-  gflow.steps=[...g.steps]; if(soloSec() && g.steps.some(s=>s.type==="dock"||s.type==="pad")) gflow.steps.push(...SOLO_STEPS);
+  gflow.steps=[...g.steps]; if(g.steps.some(s=>s.type==="dock"||s.type==="pad")){ if(isSports()) gflow.steps.push(...SPORTS_STEPS); else if(soloSec()) gflow.steps.push(...SOLO_STEPS); }
   push(); gRun(); }
 function gOnly(){ const pn=gflow.pn; gflow=null;
   if(MODE==="customer"){ pickApply(pn); return; }
@@ -3013,6 +3018,14 @@ function gRun(){
     gflow.sel=new Set();
     gBox(`<b>${esc(st.label)}</b><p>${st.multi?"필요한 것을 모두 누른 뒤 [선택 담기] (좌·우 따로인 경우 둘 다)":"하나를 고르세요"}</p>${gCards(L, st.multi?"data-gtog":"data-gpick")}
       ${st.multi?`<div class="cp-acts"><button class="cp-yes" data-gdone="1">선택 담기</button></div>`:""}`);
+  } else if(st.type==="auto"){
+    const add=st.pns.filter(x=>part(x) && !plan().includes(x)); add.forEach(x=>{ plan().push(x); setOf()[x]=g.name; });
+    if(add.length && MODE==="staff") toast(`${st.label} 함께 담았어요`);
+    gflow.step++; push(); gRun();
+  } else if(st.type==="choice"){
+    gflow.opts=st.opts;
+    gBox(`<b>${esc(st.label)}</b><p>하나를 고르세요</p><div class="gpads" style="grid-template-columns:repeat(${st.opts.length},1fr)">${st.opts.map((o,i)=>{ const q=o.pns.length?part(o.pns[0]):null; const im=q?partImg(q):""; const pr=o.pns.reduce((a,x)=>a+num(part(x)?.price),0);
+      return `<button class="gpad" data-gopt="${i}"><i style="${im?`background-image:url('${im}')`:"background:#2a2a2e"}"></i><div class="gn">${esc(o.label)}</div><div class="gp">${o.pns.map(x=>esc(dPn(part(x))||x)).join(" + ")||"추가 비용 없음"}</div>${pr?`<div class="gw">${won(pr)}</div>`:""}</button>`; }).join("")}</div>`);
   } else if(st.type==="labor"){
     const lb=soloLabor(); if(lb && part(lb) && !plan().includes(lb)){ plan().push(lb); setOf()[lb]=g.name; if(MODE==="staff") toast("구조변경 대행 공임을 함께 담았어요"); }
     gflow.step++; push(); gRun();
@@ -3029,6 +3042,7 @@ function bindGPop(p){ p.addEventListener("click",e=>{
   const gc=e.target.closest("[data-g]"); if(gc){ gc.dataset.g==="set" ? gSet() : gOnly(); return; }
   const gp=e.target.closest("[data-gpick]"); if(gp){ gPick(gp.dataset.gpick); return; }
   if(e.target.closest("[data-gskip]")){ gSkip(); return; }
+  const go=e.target.closest("[data-gopt]"); if(go){ const {g}=gflow; (gflow.opts[+go.dataset.gopt]?.pns||[]).forEach(x=>{ if(part(x)&&!plan().includes(x)){ plan().push(x); setOf()[x]=g.name; } }); gflow.step++; push(); gRun(); return; }
   const gt=e.target.closest("[data-gtog]"); if(gt){ const x=gt.dataset.gtog; gflow.sel.has(x)?gflow.sel.delete(x):gflow.sel.add(x); gt.classList.toggle("on", gflow.sel.has(x)); return; }
   if(e.target.closest("[data-gdone]")){ const {g}=gflow; gflow.sel.forEach(x=>{ if(part(x)&&!plan().includes(x)){ plan().push(x); setOf()[x]=g.name; } }); gflow.step++; push(); gRun(); return; }
   if(MODE!=="customer" && e.target===p){ gflow=null; gClose(); } }); }
@@ -3036,7 +3050,7 @@ function setupCust(){
   $("customer").classList.remove("hidden");
   const pop=document.createElement("div"); pop.id="cpop"; pop.className="cpop hidden"; $("customer").appendChild(pop); bindGPop(pop);
   pop.addEventListener("click",e=>{
-    if(e.target.closest("[data-g],[data-gpick],[data-gskip],[data-gtog],[data-gdone]")) return;
+    if(e.target.closest("[data-g],[data-gpick],[data-gskip],[data-gtog],[data-gdone],[data-gopt]")) return;
     const an=e.target.closest("[data-addneed]"); if(an){ const x=an.dataset.addneed; if(plan().includes(x)) pickRemove(x); else { plan().push(x); renderCust(); push(); } return; }
     const b=e.target.closest("[data-cp]"); if(b){ b.dataset.cp==="yes" ? pickApply(cpop.pn) : cPopHide(); return; }
     if(e.target===pop){ if(gflow){ gflow=null; } cPopHide(); } });
