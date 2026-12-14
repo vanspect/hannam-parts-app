@@ -902,7 +902,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215060633";
+const BUILD="20261215060646";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1434,11 +1434,10 @@ function sections(){
       const add=(name,gg)=>{ let s=secs.find(x=>x.name===name);
         if(!s){ s={name, pns:[], grp:gg, fit:true}; secs.push(s); }
         if(!s.pns.includes(pn)) s.pns.push(pn); };
-      names.forEach(name=>add(name,g));
-      /* 도킹 하드웨어는 시시바용 → 시트(시시바 도킹·장착 부품)에만 표시 */
+      /* 도킹 하드웨어는 시시바·랙용 → 가방 카테고리에는 두지 않고 시트(시시바 도킹·장착 부품)에만 */
       { const t=(p.ko||"")+" "+(p.title||"")+" "+(p.xen||"");
-        if(/docking|도킹/i.test(t) && !/support|서포트|bracket|브래킷|rail|레일|cap|캡|cover|커버/i.test(t)){
-          if(g==="bag") add("시시바 도킹·장착 부품","seat"); } }
+        const dock=/docking|도킹/i.test(t) && !/support|서포트|bracket|브래킷|rail|레일|cap|캡|cover|커버/i.test(t);
+        if(dock && g==="bag") add("시시바 도킹·장착 부품","seat"); else names.forEach(name=>add(name,g)); }
     });
     // 세부 분류는 큰 분류 순서 → 많은 순으로 정렬 (직접 만든 카테고리는 앞에 그대로)
     const fixed=secs.filter(x=>!x.fit), fit=secs.filter(x=>x.fit);
