@@ -902,7 +902,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215044758";
+const BUILD="20261215050924";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1440,7 +1440,7 @@ function sections(){
     // 세부 분류는 큰 분류 순서 → 많은 순으로 정렬 (직접 만든 카테고리는 앞에 그대로)
     const fixed=secs.filter(x=>!x.fit), fit=secs.filter(x=>x.fit);
     const gi=x=>{ const i=PT_ORDER.indexOf(x.grp); return i<0?99:i; };
-    const SO=["운전자 발판","동승자 발판","하이웨이 페그","쉬프터 페그","브레이크 페달","가방","라이너·오거나이저","러기지 랙·고정끈","도킹 하드웨어","새들백·스윙암백","투어팩","1인 시트","2인 시트","동승자 시트","운전자 등받이","동승자 등받이","투어팩 등받이","등받이·패드","시시바","시시바 도킹·장착 부품","시트 커버"];
+    const SO=["운전자 발판","동승자 발판","하이웨이 페그","쉬프터 페그","브레이크 페달","가방","라이너·오거나이저","러기지 랙·고정끈","도킹 하드웨어","새들백","스윙암백","새들백·스윙암백","투어팩","1인 시트","2인 시트","동승자 시트","운전자 등받이","동승자 등받이","투어팩 등받이","등받이·패드","시시바","시시바 도킹·장착 부품","시트 커버"];
     const si=x=>{ const i=SO.indexOf(x.name); return i<0?99:i; };
     fit.sort((a,b)=>gi(a)-gi(b) || (a.name===gLabel(a.grp)?1:0)-(b.name===gLabel(b.grp)?1:0) || si(a)-si(b) || b.pns.length-a.pns.length);
     secs.length=0; secs.push(...fixed, ...fit);
