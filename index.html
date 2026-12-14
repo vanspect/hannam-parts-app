@@ -901,7 +901,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215041846";
+const BUILD="20261215041936";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -2977,6 +2977,7 @@ function gRun(){
     grp(S.model).forEach(mid=>{ const fb=fitBy()[mid]; if(fb) fb.forEach(pn=>{ if(seen.has(pn)) return; const p=part(pn); if(!p) return; const t=(p.ko||"")+(p.xen||"")+(p.title||""); if(/도킹|docking/i.test(t)){ seen.add(pn); const lab=/크롬|chrome/i.test(t)?"크롬":/블랙|black/i.test(t)?"블랙":(p.ko||p.title||pn); opts.push({pn,label:lab}); } }); });
     if(!opts.length || opts.some(o=>plan().includes(o.pn))){ gflow.step++; gRun(); return; }
     const one=opts.length===1, op=one?part(opts[0].pn):null;
+    { const c={}; opts.forEach(o=>c[o.label]=(c[o.label]||0)+1); opts.forEach(o=>{ if(c[o.label]>1) o.label+=" "+(dPn(part(o.pn))||o.pn); }); }
     gBox(`<b>${esc(st.label||"도킹 하드웨어 선택")}</b><p>${one?`${esc(op.ko||op.title||opts[0].pn)} <small style="color:var(--muted)">${esc(dPn(op)||opts[0].pn)}</small>`:"이 차종에 맞는 도킹을 고르세요 (시시바·랙 장착용)"}</p>
       <div class="cp-acts">${opts.map(o=>`<button class="cp-yes" data-gpick="${esc(o.pn)}">${one?"담기":esc(o.label)+" 담기"}</button>`).join("")}</div>`);
   } else if(st.type==="pad" || (st.type==="cat" && /패드/.test(st.label||""))){
