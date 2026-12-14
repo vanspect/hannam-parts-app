@@ -902,7 +902,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215042728";
+const BUILD="20261215042824";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -2962,7 +2962,7 @@ function guideFor(pn){ const g=guides().find(g=>g.trigger===pn && (!(g.models||[
   /* 시시바 업라이트는 전부: 업라이트 + 도킹 + 등받이 패드 3개 세트 */
   const p=part(pn); if(p && isUpright(p)) return {trigger:pn, name:"시시바 세트", optional:true, memo:"시시바 = 업라이트 + 도킹 + 등받이 패드", steps:[{type:"dock",label:"도킹 하드웨어 선택"},{type:"pad",label:"등받이 패드 선택"}]};
   return null; }
-function isUpright(p){ const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||""); return p.sub==="시시바" && /upright|업라이트/i.test(t) && !/bag|백팩|가방|rack|랙/i.test(t); }
+function isUpright(p){ const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||""); return p.sub==="시시바" && /upright|업라이트/i.test(t) && !/\bbags?\b|\bracks?\b|백팩|가방|러기지/i.test(t); }
 /* 이 차종에 맞는 동승자 등받이 패드 목록 */
 function padsFor(){ const out=[]; const seen=new Set();
   allPKeys().forEach(pn=>{ if(seen.has(pn)) return; const p=part(pn); if(!p || p.sub!=="동승자 등받이") return; const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||"");
