@@ -1415,6 +1415,17 @@ function sections(){
     const si=x=>{ const i=SO.indexOf(x.name); return i<0?99:i; };
     fit.sort((a,b)=>gi(a)-gi(b) || (a.name===gLabel(a.grp)?1:0)-(b.name===gLabel(b.grp)?1:0) || si(a)-si(b) || b.pns.length-a.pns.length);
     secs.length=0; secs.push(...fixed, ...fit);
+    // 품목 순서: 투어팩은 스포트 → 그랜드 → 킹 → 찹 순, 그다음 색상 코드(품번 뒤 영문)끼리 모아서 — 새들백·로워 페어링 등도 같은 색상 순서
+    const tpRank = t => /sport/i.test(t)||/스포트|스포츠/.test(t) ? 0 : /grand/i.test(t)||/그랜드/.test(t) ? 1 : /\bking\b/i.test(t)||/킹/.test(t) ? 2 : /chop/i.test(t)||/찹/.test(t) ? 3 : 4;
+    const colorOf = pn => { const m=String(pn).match(/^\d{8}([A-Z]{2,3})$/); return m ? m[1] : ""; };
+    const baseNo = pn => String(pn).replace(/[A-Z]+$/,"");
+    fit.forEach(sec=>{ const tp=/투어팩/.test(sec.name);
+      const key=pn=>{ const p=part(pn)||{}; const t=[p.xen,p.title,p.ko].join(" ");
+        const lug=/luggage|투어팩\s*(러기지|가방)?$/i.test(t) || !!colorOf(pn);
+        return [tp ? (lug ? tpRank(t) : 9) : 0, colorOf(pn) ? 1 : 0, colorOf(pn), baseNo(pn)]; };
+      const K=new Map(sec.pns.map(pn=>[pn,key(pn)]));
+      sec.pns.sort((a,b)=>{ const x=K.get(a), y=K.get(b); for(let i=0;i<x.length;i++){ if(x[i]<y[i]) return -1; if(x[i]>y[i]) return 1; } return 0; });
+    });
   }
   for(let i=secs.length-1;i>=0;i--) if(!secs[i].pns.length) secs.splice(i,1);   // 빈 카테고리는 상담 화면에 숨김
   { const inS=new Set(secs.flatMap(x=>x.pns)); const extra=poolOf(S.model).filter(pn=>!inS.has(pn) && !isDel(pn)); if(extra.length) secs.push({name:"기타 부품", pns:extra, pool:true}); }
