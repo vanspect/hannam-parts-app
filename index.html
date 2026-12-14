@@ -902,7 +902,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215043838";
+const BUILD="20261215044324";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1383,6 +1383,7 @@ function subscribe(){
 /* ================= STAFF: 상담 ================= */
 function rStaff(){
   if(MODE!=="staff") return;
+  if(ensureReq()) push();
   const m = model();
   fillModelSel(); rYears();
   $("modelPrice").textContent = m.price ? "차량가 "+m.price : "";
@@ -1720,9 +1721,9 @@ function setupStaff(){
     if(act==="add" && !plan().includes(pn)){ const g=guideFor(pn); if(g){ if(credBlocked()) return; gStart(g,pn); return; } }
     if(act==="add"){ if(credBlocked()) return; plan().push(plan().includes(pn) && kindOf(part(pn))==="labor" ? newInst(pn) : pn);
       const auto = setsFor(S.model).find(st=>st.auto && st.items[0]===pn);
-      if(auto) addSet(auto.id); addBundle(pn);
+      if(auto) addSet(auto.id); addBundle(pn); plateSwap(pn);
       S.mode="overview"; rStaff(); push(); return; }
-    if(act==="rm"){ removeBundle(pn); S.plans[S.model]=plan().filter(x=>baseOf(x)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; rStaff(); push(); return; }
+    if(act==="rm"){ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(x=>baseOf(x)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; rStaff(); push(); return; }
     if(act==="img"){ imgTarget=pn; $("partImgFile").click(); return; }
     if(act==="edit"){ openEdit(pn); return; }
     if(act==="cplus"||act==="cminus"){ const p=part(pn); const pl=plan();
@@ -1735,8 +1736,8 @@ function setupStaff(){
       if(r.dataset.na) return;
       const pl=plan();
       if(!pl.some(k=>baseOf(k)===pn) && credBlocked()) return;
-      if(pl.some(k=>baseOf(k)===pn)){ removeBundle(pn); S.plans[S.model]=plan().filter(k=>baseOf(k)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
-      else { const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); addBundle(pn); }
+      if(pl.some(k=>baseOf(k)===pn)){ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(k=>baseOf(k)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
+      else { const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); addBundle(pn); plateSwap(pn); }
       rStaff(); push(); return; }
     setFocus(pn);
   });
@@ -1756,7 +1757,7 @@ function setupStaff(){
     if(act==="show" || (!act && !e.target.closest("button,input,select,textarea"))) setFocus(pn);
     if(act==="editprice"){ const box=e.target.closest("[data-act=editprice]"); const inp=box.nextElementSibling; box.style.display="none"; inp.style.display=""; inp.focus(); inp.select(); return; }
     if(act==="qplus"||act==="qminus"){ const p=part(pn); const q=qtyOf(p)+(act==="qplus"?1:-1); if(q<1) return; const Q=((S.pq ||= {})[S.model] ||= {}); if(q===baseQty(p)) delete Q[pn]; else Q[pn]=q; rStaff(); push(); return; }
-    if(act==="rm"){ pl.splice(i,1); if(S.pq?.[S.model]) delete S.pq[S.model][pn]; delete deal().cf[pn]; delete setOf()[pn]; removeBundle(pn); rStaff(); push(); }
+    if(act==="rm"){ if(needReqAsk(pn)) return; pl.splice(i,1); if(S.pq?.[S.model]) delete S.pq[S.model][pn]; delete deal().cf[pn]; delete setOf()[pn]; removeBundle(pn); rStaff(); push(); }
     if(act==="up"&&i>0){ [pl[i-1],pl[i]]=[pl[i],pl[i-1]]; rStaff(); push(); }
     if(act==="down"&&i<pl.length-1){ [pl[i+1],pl[i]]=[pl[i],pl[i+1]]; rStaff(); push(); }
     if(act==="pos"){ view.posTarget = view.posTarget===pn?null:pn; rPlan(); rMini(); }
@@ -2903,6 +2904,19 @@ function renderCust(){
 /* 이지클러치: 하나를 고르면 그 차종 '이지클러치' 칸의 구성품 전부 함께 담기 */
 function bundleFor(pn){ const L=S.cats[pmid(S.model)]||baseSecs(S.model); const sec=L.find(x=>/^이지\s*클러치/.test(x.name||"") && x.pns.includes(pn)); return sec ? sec.pns.filter(x=>x!==pn && part(x)) : []; }
 function addBundle(pn){ let n=0; bundleFor(pn).forEach(x=>{ if(!plan().includes(x)){ plan().push(x); n++; } }); if(n && MODE==="staff") toast(`이지클러치 구성품 ${n}개를 함께 담았어요`); return n; }
+/* 필수 품목(예: 신형 번호판 플레이트): 권장 옵션에 있으면 처음부터 담겨 있고, 뺄 때는 한 번 물어봄 */
+function ensureReq(){ if(!S.model || !DATA) return false; const L=S.cats[pmid(S.model)]||baseSecs(S.model); const rec=L.find(x=>x.name===REC_NAME); if(!rec) return false;
+  const off=deal().reqOff||{}; let ch=false;
+  rec.pns.forEach(pn=>{ const p=part(pn); if(p && p.req && !off[pn] && !plan().some(k=>baseOf(k)===pn)){ plan().unshift(pn); ch=true; } });
+  return ch; }
+/* 번호판: 신형·구형 중 하나만. 구형을 고르면 묻지 않고 신형을 빼고 구형으로 */
+const isPlate = p => /번호판/.test((p?.ko||"")+(p?.pn||""));
+function plateSwap(pn){ const p=part(pn); if(!isPlate(p)) return; plan().filter(k=>baseOf(k)!==pn && isPlate(part(baseOf(k)))).forEach(k=>{ const q=part(baseOf(k)); if(q?.req) (deal().reqOff ||= {})[baseOf(k)]=true; S.plans[S.model]=plan().filter(x=>x!==k); delete setOf()[k]; delete deal().cf?.[k]; }); }
+function needReqAsk(pn){ const p=part(pn); if(!p || !p.req) return false;
+  ask(`"${p.ko||p.title||pn}"은(는) 필수 품목이에요.\n그래도 선택을 취소할까요?`, "빼기", "유지").then(ok=>{ if(!ok) return;
+    (deal().reqOff ||= {})[pn]=true; S.plans[S.model]=plan().filter(k=>baseOf(k)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf?.[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn];
+    MODE==="customer" ? renderCust() : MODE==="mobile" ? rMobile() : rStaff(); push(); });
+  return true; }
 function removeBundle(pn){ const B=bundleFor(pn); if(!B.length) return 0; const pl=plan(); let n=0;
   B.forEach(x=>{ const i=pl.indexOf(x); if(i>=0){ pl.splice(i,1); n++; } delete setOf()[x]; delete deal().cf?.[x]; if(S.pq?.[S.model]) delete S.pq[S.model][x]; });
   if(n && MODE==="staff") toast(`이지클러치 구성품 ${n}개도 함께 뺐어요`); return n; }
@@ -2954,11 +2968,11 @@ function cPopHide(){ cpop.pn=null; $("cpop").classList.add("hidden"); renderCust
 function pickApply(pn){
   if(!part(pn)) return;
   document.querySelectorAll("#cpop [data-need]:checked").forEach(c=>{ const x=c.dataset.need; if(part(x) && !plan().includes(x)) plan().push(x); });
-  if(!plan().includes(pn)){ plan().push(pn); const auto=setsFor(S.model).find(st=>st.auto&&st.items[0]===pn); if(auto) addSet(auto.id); addBundle(pn); }
+  if(!plan().includes(pn)){ plan().push(pn); const auto=setsFor(S.model).find(st=>st.auto&&st.items[0]===pn); if(auto) addSet(auto.id); addBundle(pn); plateSwap(pn); }
   cpop.pn=null; $("cpop").classList.add("hidden"); renderCust(); push();
 }
 function pickRemove(pn){
-  removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; delete setOf()[pn];
+  if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; delete setOf()[pn];
   renderCust(); push();
 }
 /* ---------- 가이드 세트 (의존 자동화): 고르면 필요한 것 묶기 ---------- */
@@ -3100,7 +3114,7 @@ function mList(){
 function mZoom(src,name){ let z=$("m-zoom"); if(!z){ z=document.createElement("div"); z.id="m-zoom"; z.onclick=()=>z.classList.remove("on"); document.body.appendChild(z); }
   z.innerHTML=`<img src="${src}"><div class="zn">${esc(name)}</div>`; z.classList.add("on"); }
 function rMobile(){
-  const root=$("mobile"); if(!root || !DATA) return;
+  const root=$("mobile"); if(!root || !DATA) return; ensureReq();
   // 연식·차종
   $("m-years").innerHTML = YEARS().filter(y=>DATA.models.some(m=>yearOf(m)===y && !isHidden(m.id))).map(y=>`<button class="${y===view.year?"on":""}" data-my="${y}">${y}</button>`).join("");
   const L=ymodels().filter(m=>!isHidden(m.id));
@@ -3165,11 +3179,11 @@ function setupMobile(){
   $("m-q").addEventListener("input",e=>{ mv.q=e.target.value; rMobile(); });
   $("m-list").onclick=e=>{ const mi=e.target.closest(".mi"); if(mi && !mi.classList.contains("none")){ const p=part(mi.closest("[data-mpn]").dataset.mpn); mZoom(partImg(p), p.ko||p.title||""); return; }
     const r=e.target.closest("[data-mpn]"); if(!r) return; const pn=r.dataset.mpn; const pl=plan();
-    if(pl.includes(pn)){ removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; }
-    else { pl.push(pn); const st=setsFor(S.model).find(x=>x.auto&&x.items[0]===pn); if(st) addSet(st.id); const nb=addBundle(pn); toast(nb?`담았어요 · 이지클러치 구성품 ${nb}개 함께`:"담았어요"); }
+    if(pl.includes(pn)){ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; }
+    else { pl.push(pn); const st=setsFor(S.model).find(x=>x.auto&&x.items[0]===pn); if(st) addSet(st.id); const nb=addBundle(pn); plateSwap(pn); toast(nb?`담았어요 · 이지클러치 구성품 ${nb}개 함께`:"담았어요"); }
     rMobile(); };
   $("m-cart").onclick=e=>{ const r=e.target.closest("[data-mpn]"), a=e.target.closest("[data-ma]")?.dataset.ma; if(!r||!a) return; const pn=r.dataset.mpn, p=part(pn);
-    if(a==="rm"){ S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
+    if(a==="rm"){ if(needReqAsk(pn)) return; S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
     if(a==="cr"){ const d=deal(); d.cf ||= {}; if(d.cf[pn]) delete d.cf[pn]; else { if(!num(d.credit)){ toast("크레딧 금액을 먼저 입력하세요"); return; } if(priced().creditLeft<=0){ toast("남은 크레딧이 없어요"); return; } d.cf[pn]=true; } }
     if(a==="qp"||a==="qm"){ const q=qtyOf(p)+(a==="qp"?1:-1); if(q<1) return; ((S.pq ||= {})[S.model] ||= {})[pn]=q; }
     rMobile(); };
