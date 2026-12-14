@@ -1426,6 +1426,15 @@ function sections(){
         sec.pns=sec.pns.filter(pn=>!mv.includes(pn)); mv.forEach(pn=>{ if(!ln.pns.includes(pn)) ln.pns.push(pn); });
       });
       if(ln){ secs.splice(secs.indexOf(ln),1); const nx=secs.findIndex(x=>x.fit && x.grp==="bag" && SO.indexOf(x.name)>SO.indexOf("라이너·오거나이저")); let at=nx; if(at<0){ secs.forEach((x,i)=>{ if(x.grp==="bag") at=i+1; }); } secs.splice(at<0?secs.length:at,0,ln); } }
+    // 투어팩 부속품: 투어팩 칸의 락·스페이서·랙 등 부속은 '투어팩 부속품'으로, 부속품 칸의 컬러 투어팩 본체는 '투어팩'으로 — 투어팩 바로 아래에 붙임
+    { const TPN="투어팩 부속품"; const tpS=secs.find(x=>x.fit && x.name==="투어팩");
+      const isLug=pn=>{ const p=part(pn)||{}; const t=[p.xen,p.title,p.ko].join(" "); return /^\d{8}[A-Z]{2,3}$/.test(pn) || (/tour-?pak|투어팩/i.test(t) && /luggage|러기지/i.test(t) && !/lin(er|ing)|rack|랙|pad|패드|organizer/i.test(t)); };
+      let acc=secs.find(x=>x.name===TPN);
+      if(tpS){ const mv=tpS.pns.filter(pn=>!isLug(pn));
+        if(mv.length){ if(!acc){ acc={name:TPN, pns:[], grp:"bag", fit:true}; secs.push(acc); } tpS.pns=tpS.pns.filter(pn=>!mv.includes(pn)); mv.forEach(pn=>{ if(!acc.pns.includes(pn)) acc.pns.push(pn); }); } }
+      if(acc){ acc.grp="bag";
+        if(tpS){ const back=acc.pns.filter(isLug); if(back.length){ acc.pns=acc.pns.filter(pn=>!back.includes(pn)); back.forEach(pn=>{ if(!tpS.pns.includes(pn)) tpS.pns.push(pn); }); } }
+        secs.splice(secs.indexOf(acc),1); if(acc.pns.length){ const at=tpS?secs.indexOf(tpS)+1:secs.length; secs.splice(at,0,acc); } } }
     // 품목 순서: 투어팩은 스포트 → 그랜드 → 킹 → 찹 순, 그다음 색상 코드(품번 뒤 영문)끼리 모아서 — 새들백·로워 페어링 등도 같은 색상 순서
     const tpRank = t => /sport/i.test(t)||/스포트|스포츠/.test(t) ? 0 : /grand/i.test(t)||/그랜드/.test(t) ? 1 : /\bking\b/i.test(t)||/킹/.test(t) ? 2 : /chop/i.test(t)||/찹/.test(t) ? 3 : 4;
     const colorOf = pn => { const m=String(pn).match(/^\d{8}([A-Z]{2,3})$/); return m ? m[1] : ""; };
