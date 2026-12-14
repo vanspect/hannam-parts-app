@@ -903,7 +903,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215062054";
+const BUILD="20261215062244";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -2917,8 +2917,11 @@ function renderCust(){
 }
 /* 함께 필요한 부품: 이 차종에 맞고 등록된 부품만 */
 /* 이지클러치: 하나를 고르면 그 차종 '이지클러치' 칸의 구성품 전부 함께 담기 */
-function bundleFor(pn){ const L=S.cats[pmid(S.model)]||baseSecs(S.model); const sec=L.find(x=>/^이지\s*클러치/.test(x.name||"") && x.pns.includes(pn)); return sec ? sec.pns.filter(x=>x!==pn && part(x)) : []; }
-function addBundle(pn){ let n=0; bundleFor(pn).forEach(x=>{ if(!plan().includes(x)){ plan().push(x); n++; } }); if(n && MODE==="staff") toast(`이지클러치 구성품 ${n}개를 함께 담았어요`); return n; }
+/* 함께 묶이는 세트: 하나를 고르면 나머지도 자동 (뺄 때도 같이) */
+const BUNDLES=[["26800242","69203486"]];   // 투어링 쿨팬 + 포트 스플리터 하네스
+function bundleFor(pn){ const L=S.cats[pmid(S.model)]||baseSecs(S.model); const sec=L.find(x=>/^이지\s*클러치/.test(x.name||"") && x.pns.includes(pn)); if(sec) return sec.pns.filter(x=>x!==pn && part(x));
+  const b=BUNDLES.find(B=>B.includes(pn)); return b ? b.filter(x=>x!==pn && part(x) && applicable(x,S.model)) : []; }
+function addBundle(pn){ let n=0; bundleFor(pn).forEach(x=>{ if(!plan().includes(x)){ plan().push(x); n++; } }); if(n && MODE==="staff") toast(`세트 구성품 ${n}개를 함께 담았어요`); return n; }
 /* 필수 품목(예: 신형 번호판 플레이트): 권장 옵션에 있으면 처음부터 담겨 있고, 뺄 때는 한 번 물어봄 */
 function ensureReq(){ if(!S.model || !DATA) return false; const L=S.cats[pmid(S.model)]||baseSecs(S.model); const rec=L.find(x=>x.name===REC_NAME); if(!rec) return false;
   const off=deal().reqOff||{}; let ch=false;
@@ -2934,7 +2937,7 @@ function needReqAsk(pn){ const p=part(pn); if(!p || !p.req) return false;
   return true; }
 function removeBundle(pn){ const B=bundleFor(pn); if(!B.length) return 0; const pl=plan(); let n=0;
   B.forEach(x=>{ const i=pl.indexOf(x); if(i>=0){ pl.splice(i,1); n++; } delete setOf()[x]; delete deal().cf?.[x]; if(S.pq?.[S.model]) delete S.pq[S.model][x]; });
-  if(n && MODE==="staff") toast(`이지클러치 구성품 ${n}개도 함께 뺐어요`); return n; }
+  if(n && MODE==="staff") toast(`세트 구성품 ${n}개도 함께 뺐어요`); return n; }
 /* 1인승 차량(카테고리에 '동승자 추가시' 칸이 있는 차종): 시시바 세트 뒤에 2인 시트·동승자 발판 마운트·발판·구조변경 공임까지 */
 function soloSec(){ const L=S.cats[pmid(S.model)]||baseSecs(S.model); return L.find(x=>/^동승자\s*추가/.test(x.name||"")); }
 const subsOfP = p => (p.subs&&p.subs.length) ? p.subs : (p.sub?[p.sub]:[]);
@@ -3195,7 +3198,7 @@ function setupMobile(){
   $("m-list").onclick=e=>{ const mi=e.target.closest(".mi"); if(mi && !mi.classList.contains("none")){ const p=part(mi.closest("[data-mpn]").dataset.mpn); mZoom(partImg(p), p.ko||p.title||""); return; }
     const r=e.target.closest("[data-mpn]"); if(!r) return; const pn=r.dataset.mpn; const pl=plan();
     if(pl.includes(pn)){ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; }
-    else { const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); const st=setsFor(S.model).find(x=>x.auto&&x.items[0]===pn); if(st) addSet(st.id); const nb=addBundle(pn); plateSwap(pn); toast(nb?`담았어요 · 이지클러치 구성품 ${nb}개 함께`:"담았어요"); }
+    else { const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); const st=setsFor(S.model).find(x=>x.auto&&x.items[0]===pn); if(st) addSet(st.id); const nb=addBundle(pn); plateSwap(pn); toast(nb?`담았어요 · 세트 구성품 ${nb}개 함께`:"담았어요"); }
     rMobile(); };
   $("m-cart").onclick=e=>{ const r=e.target.closest("[data-mpn]"), a=e.target.closest("[data-ma]")?.dataset.ma; if(!r||!a) return; const pn=r.dataset.mpn, p=part(pn);
     if(a==="rm"){ if(needReqAsk(pn)) return; S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
