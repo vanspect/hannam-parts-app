@@ -1390,11 +1390,16 @@ function sections(){
     fitpns.forEach(pn=>{
       if(already.has(pn) || isDel(pn) || S.custom[pn]) return;
       const p=part(pn); if(!p || kindOf(p)==="labor") return;
-      const g=typeOf(p); const name=gLabel(g);
+      const g=typeOf(p); const name=(p.sub && p.subg===g) ? p.sub : gLabel(g);   // 품목별 세부 분류 (예: 새들백·스윙암백 / 러기지 랙·고정끈)
       let s=secs.find(x=>x.name===name);
-      if(!s){ s={name, pns:[], grp:g}; secs.push(s); }
+      if(!s){ s={name, pns:[], grp:g, fit:true}; secs.push(s); }
       if(!s.pns.includes(pn)) s.pns.push(pn);
     });
+    // 세부 분류는 큰 분류 순서 → 많은 순으로 정렬 (직접 만든 카테고리는 앞에 그대로)
+    const fixed=secs.filter(x=>!x.fit), fit=secs.filter(x=>x.fit);
+    const gi=x=>{ const i=PT_ORDER.indexOf(x.grp); return i<0?99:i; };
+    fit.sort((a,b)=>gi(a)-gi(b) || (a.name===gLabel(a.grp)?1:0)-(b.name===gLabel(b.grp)?1:0) || b.pns.length-a.pns.length);
+    secs.length=0; secs.push(...fixed, ...fit);
   }
   for(let i=secs.length-1;i>=0;i--) if(!secs[i].pns.length) secs.splice(i,1);   // 빈 카테고리는 상담 화면에 숨김
   { const inS=new Set(secs.flatMap(x=>x.pns)); const extra=poolOf(S.model).filter(pn=>!inS.has(pn) && !isDel(pn)); if(extra.length) secs.push({name:"기타 부품", pns:extra, pool:true}); }
