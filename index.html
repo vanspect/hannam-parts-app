@@ -902,7 +902,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215044324";
+const BUILD="20261215044758";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1058,6 +1058,9 @@ function applicable(pn, mid){
 const plan = () => (S.plans[S.model] ||= []);
 const deal = () => (S.deal[S.model] ||= {credit:0, cf:{}, discOn:true});
 const setOf = () => (S.setOf[S.model] ||= {});
+/* 장착 위치: 보통 1곳, 블랙박스(2채널)처럼 2곳인 품목은 [[x,y],[x,y]] */
+const ptsOf = v => !v ? [] : Array.isArray(v[0]) ? v : [v];
+const nPos = p => /블랙박스|2채널|dash\s*cam|MVR/i.test((p?.ko||"")+" "+(p?.title||"")+" "+(p?.pn||"")) ? 2 : 1;
 const posMapOf = mid => { const p=pmid(mid); return Object.assign({}, ...grp(mid).map(x=>DATA.pos[x]||{}), DATA.pos[p]||{}, ...grp(mid).map(x=>S.pos[x]||{}), S.pos[p]||{}); };
 const posMap = () => posMapOf(S.model);
 const laborOf = p => (p.hrs ? p.hrs * num(S.rate) : 0);
@@ -1633,9 +1636,11 @@ function rPlan(){
 function rMini(){
   const box = $("mini"); const src = bikeImg(); const pm = posMap();
   if(!src){ box.innerHTML = `<div class="mini empty" id="miniEmpty">이 차종 사진이 없어요 · 클릭하면 [차량 관리]로 이동</div>`; return; }
-  const dots = planParts().map((p,i)=>{ const pos=pm[p.pn]; return pos?`<div class="dot ${view.posTarget===p.pn?"sel":""}" style="left:${pos[0]}%;top:${pos[1]}%">${i+1}</div>`:""; }).join("");
+  const dots = planParts().map((p,i)=>ptsOf(pm[p.pn]).map(pos=>`<div class="dot ${view.posTarget===p.pn?"sel":""}" style="left:${pos[0]}%;top:${pos[1]}%">${i+1}</div>`).join("")).join("")
+    + (view.posPts||[]).map(pos=>`<div class="dot sel" style="left:${pos[0]}%;top:${pos[1]}%">·</div>`).join("");
+  const nT = view.posTarget ? nPos(part(view.posTarget)) : 1;
   box.innerHTML = `<div class="mini" id="miniBox"><img src="${src}">${dots}</div>
-    ${view.posTarget?`<div class="hint">"${esc(part(view.posTarget)?.ko)}" 장착 위치를 사진에서 클릭하세요.</div>`:""}`;
+    ${view.posTarget?`<div class="hint">"${esc(part(view.posTarget)?.ko)}" ${nT>1?`장착 위치 ${nT}곳 중 ${(view.posPts||[]).length+1}번째${(view.posPts||[]).length?" (후방)":" (전방)"}를`:"장착 위치를"} 사진에서 클릭하세요.</div>`:""}`;
 }
 function rTotals(){
   const t = priced();
@@ -1760,7 +1765,7 @@ function setupStaff(){
     if(act==="rm"){ if(needReqAsk(pn)) return; pl.splice(i,1); if(S.pq?.[S.model]) delete S.pq[S.model][pn]; delete deal().cf[pn]; delete setOf()[pn]; removeBundle(pn); rStaff(); push(); }
     if(act==="up"&&i>0){ [pl[i-1],pl[i]]=[pl[i],pl[i-1]]; rStaff(); push(); }
     if(act==="down"&&i<pl.length-1){ [pl[i+1],pl[i]]=[pl[i],pl[i+1]]; rStaff(); push(); }
-    if(act==="pos"){ view.posTarget = view.posTarget===pn?null:pn; rPlan(); rMini(); }
+    if(act==="pos"){ view.posTarget = view.posTarget===pn?null:pn; view.posPts=[]; rPlan(); rMini(); }
     if(act==="edit"){ openEdit(pn); }
   });
   P.addEventListener("change",e=>{
@@ -1772,9 +1777,12 @@ function setupStaff(){
     if(e.target.closest("#miniEmpty")){ goVehicle(S.model); return; }
     const box=e.target.closest("#miniBox"); if(!box||!view.posTarget) return;
     const rc=box.getBoundingClientRect();
-    (S.pos[pmid(S.model)] ||= {})[view.posTarget] = [+(((e.clientX-rc.left)/rc.width)*100).toFixed(1), +(((e.clientY-rc.top)/rc.height)*100).toFixed(1)];
+    const pt=[+(((e.clientX-rc.left)/rc.width)*100).toFixed(1), +(((e.clientY-rc.top)/rc.height)*100).toFixed(1)];
+    const n=nPos(part(view.posTarget)); view.posPts=[...(view.posPts||[]), pt];
+    if(view.posPts.length<n){ rMini(); return; }
+    (S.pos[pmid(S.model)] ||= {})[view.posTarget] = n===1 ? pt : view.posPts;
     savePos(S.model);
-    view.posTarget=null; S.mode="overview"; rStaff(); push();
+    view.posTarget=null; view.posPts=[]; S.mode="overview"; rStaff(); push();
   });
   async function setPartImage(pn, file){
     const r = await resizeImage(file); if(!r) return;
@@ -2769,7 +2777,7 @@ function posWizard(pn){
   if(!list.length){ say(`${yAll.length?view.year+"년식 ":""}적용 차종에 등록된 차량 사진이 없어요.\n[차량 관리]에서 사진을 먼저 올려 주세요.`); return; }
   pw.noImg = base.length - list.length;
   pw.pn=pn; pw.list=list; pw.i=0; pw.tmp={}; pw.orig={};
-  list.forEach(m=>{ const p=posMapOf(m)[pn]; if(p){ pw.tmp[m]=[...p]; pw.orig[m]=[...p]; } });
+  pw.part=[]; list.forEach(m=>{ const p=posMapOf(m)[pn]; if(p){ pw.tmp[m]=JSON.parse(JSON.stringify(p)); pw.orig[m]=JSON.parse(JSON.stringify(p)); } });
   $("pw-title").textContent = "장착 위치 지정 · " + (part(pn)?.ko||pn);
   $("pw-sub").textContent = "사진에서 장착 위치를 누르면 바로 저장되고 다음 모델로 넘어가요. 위치는 모델마다 저장되고, 같은 모델의 다른 색상에도 똑같이 적용돼요." + (pw.noImg?` (차량 사진이 없는 ${pw.noImg}개 모델은 빠졌어요)`:"");
   $("posWiz").classList.remove("hidden"); pwRender();
@@ -2778,14 +2786,15 @@ function pwPrevPos(){ for(let j=pw.i-1;j>=0;j--){ const p=pw.tmp[pw.list[j]]; if
 function pwRender(){
   const mid=pw.list[pw.i]; const m=DATA.models.find(x=>x.id===mid); const src=gImg(mid);
   $("pw-model").textContent = yearOf(m)+"년식 " + plabel(m) + " · " + String(m.en||"").replace(/\s*(CHROME|BLACK)\s*(TRIM)?$/i,"");
-  $("pw-step").textContent = `${pw.i+1} / ${pw.list.length}` + (pw.tmp[mid]?" · 지정됨 ✓":"");
-  const p=pw.tmp[mid], g=pwPrevPos();
-  $("pw-stage").innerHTML = src ? `<img src="${src}">${g&&!p?`<div class="dot ghost" style="left:${g[0]}%;top:${g[1]}%"></div>`:""}${p?`<div class="dot" style="left:${p[0]}%;top:${p[1]}%"></div>`:""}` : `<div style="padding:40px;text-align:center">이 모델은 차량 사진이 없어요.<br>[차량 관리]에서 사진을 올린 뒤 지정할 수 있어요. [건너뛰기]를 누르세요.</div>`;
+  const n=nPos(part(pw.pn)), P=ptsOf(pw.tmp[mid]), Q=pw.part||[], G=ptsOf(pwPrevPos());
+  $("pw-step").textContent = `${pw.i+1} / ${pw.list.length}` + (n>1?` · 위치 ${n}곳(전방·후방)`:"") + (Q.length?` · ${Q.length}/${n} 찍음`:P.length?" · 지정됨 ✓":"");
+  const dot=(a,c,t)=>`<div class="dot ${c}" style="left:${a[0]}%;top:${a[1]}%">${t||""}</div>`;
+  $("pw-stage").innerHTML = src ? `<img src="${src}">${!P.length&&!Q.length?G.map(a=>dot(a,"ghost")).join(""):""}${(Q.length?Q:P).map((a,k)=>dot(a,"",n>1?k+1:"")).join("")}` : `<div style="padding:40px;text-align:center">이 모델은 차량 사진이 없어요.<br>[차량 관리]에서 사진을 올린 뒤 지정할 수 있어요. [건너뛰기]를 누르세요.</div>`;
   $("pw-prev").disabled = pw.i===0;
   $("pw-copy").disabled = !g || !src;
   $("pw-next").textContent = pw.i===pw.list.length-1 ? "완료" : "다음 ▶";
 }
-function pwGo(d){ if(pw.i+d>=pw.list.length){ pwFinish(); return; } pw.i=Math.max(0,pw.i+d); pwRender(); }
+function pwGo(d){ pw.part=[]; if(pw.i+d>=pw.list.length){ pwFinish(); return; } pw.i=Math.max(0,pw.i+d); pwRender(); }
 /* 찍는 즉시 서버에 저장 (닫기 안 눌러도 반영) */
 function pwCommit(m){ const pn=pw.pn; if(!pn) return; const a=pw.tmp[m]; const map=(S.pos[m] ||= {});
   if(JSON.stringify(a||null)===JSON.stringify(map[pn]||null)) return;
@@ -2797,13 +2806,15 @@ function pwFinish(){
 function setupPosWiz(){
   $("pw-stage").onclick=e=>{ const img=$("pw-stage").querySelector("img"); if(!img) return; const rc=img.getBoundingClientRect();
     if(e.clientX<rc.left||e.clientX>rc.right||e.clientY<rc.top||e.clientY>rc.bottom) return;
-    pw.tmp[pw.list[pw.i]] = [+(((e.clientX-rc.left)/rc.width)*100).toFixed(1), +(((e.clientY-rc.top)/rc.height)*100).toFixed(1)];
+    const pt=[+(((e.clientX-rc.left)/rc.width)*100).toFixed(1), +(((e.clientY-rc.top)/rc.height)*100).toFixed(1)]; const n=nPos(part(pw.pn));
+    if(n>1){ pw.part=[...(pw.part||[]), pt]; if(pw.part.length<n){ pwRender(); toast(`${pw.part.length+1}번째(후방) 위치를 한 번 더 누르세요`); return; } pw.tmp[pw.list[pw.i]]=pw.part; pw.part=[]; }
+    else pw.tmp[pw.list[pw.i]] = pt;
     pwCommit(pw.list[pw.i]); toast("위치 저장됨"); pwRender(); setTimeout(()=>pwGo(1),280); };
   $("pw-prev").onclick=()=>pwGo(-1);
   $("pw-next").onclick=()=>pwGo(1);
   $("pw-skip").onclick=()=>pwGo(1);
-  $("pw-copy").onclick=()=>{ const g=pwPrevPos(); if(g){ pw.tmp[pw.list[pw.i]]=[...g]; pwCommit(pw.list[pw.i]); pwRender(); setTimeout(()=>pwGo(1),200); } };
-  $("pw-clear").onclick=()=>{ delete pw.tmp[pw.list[pw.i]]; pwCommit(pw.list[pw.i]); pwRender(); };
+  $("pw-copy").onclick=()=>{ const g=pwPrevPos(); if(g){ pw.tmp[pw.list[pw.i]]=JSON.parse(JSON.stringify(g)); pwCommit(pw.list[pw.i]); pwRender(); setTimeout(()=>pwGo(1),200); } };
+  $("pw-clear").onclick=()=>{ pw.part=[]; delete pw.tmp[pw.list[pw.i]]; pwCommit(pw.list[pw.i]); pwRender(); };
   $("pw-close").onclick=pwFinish; $("pw-close").textContent="닫기";
 }
 
@@ -2881,7 +2892,7 @@ function renderCust(){
   const two = n>12; const PY=curPreYear();
   const bp = bikePrice();
   v.innerHTML = `<div class="c-main">
-    <div class="c-stage">${bike?`<div class="bw"><img src="${bike}">${ps.map((x,i)=>{const pos=pm[x.p.pn]; return pos?`<div class="hs" style="left:${pos[0]}%;top:${pos[1]}%"><i>${i+1}</i></div>`:"";}).join("")}</div><div class="stage-label">* 번호는 장착 부위 안내용입니다</div>`:`<div class="nobike">${esc(m.en)}<br><span style="font-size:2vh;font-weight:500">${esc(m.ko)}</span></div>`}</div>
+    <div class="c-stage">${bike?`<div class="bw"><img src="${bike}">${ps.map((x,i)=>ptsOf(pm[x.p.pn]).map(pos=>`<div class="hs" style="left:${pos[0]}%;top:${pos[1]}%"><i>${i+1}</i></div>`).join("")).join("")}</div><div class="stage-label">* 번호는 장착 부위 안내용입니다</div>`:`<div class="nobike">${esc(m.en)}<br><span style="font-size:2vh;font-weight:500">${esc(m.ko)}</span></div>`}</div>
     <div class="c-side">
       <h3>선택하신 액세서리 <span style="display:flex;align-items:center;gap:1.2vh"><small>${n} items</small><button class="c-done" data-show-applied style="font-size:1.7vh;padding:.9vh 1.8vh;margin:0">적용된 옵션 크게 보기 ▶</button></span></h3>
       <div class="c-list ${two?"two":""}" id="cList" style="${sz}">${ps.map((x,i)=>{const p=x.p; const img=partImg(p);
