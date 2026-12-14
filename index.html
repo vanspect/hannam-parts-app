@@ -1421,7 +1421,7 @@ function sections(){
     const baseNo = pn => String(pn).replace(/[A-Z]+$/,"");
     fit.forEach(sec=>{ const tp=/투어팩/.test(sec.name);
       const key=pn=>{ const p=part(pn)||{}; const t=[p.xen,p.title,p.ko].join(" ");
-        const lug=/luggage|투어팩\s*(러기지|가방)?$/i.test(t) || !!colorOf(pn);
+        const lug=!!colorOf(pn) || (/tour-?pak|투어팩/i.test(t) && !/lin(er|ing)|lock|락|organizer|오거나이저|travel|트래블|pad|패드|rack|랙|light|lamp|라이트|cover|커버|mount|hardware|bracket|wall|월|net|spoiler|trim/i.test(t));
         return [tp ? (lug ? tpRank(t) : 9) : 0, colorOf(pn) ? 1 : 0, colorOf(pn), baseNo(pn)]; };
       const K=new Map(sec.pns.map(pn=>[pn,key(pn)]));
       sec.pns.sort((a,b)=>{ const x=K.get(a), y=K.get(b); for(let i=0;i<x.length;i++){ if(x[i]<y[i]) return -1; if(x[i]>y[i]) return 1; } return 0; });
