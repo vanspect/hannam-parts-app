@@ -1393,10 +1393,12 @@ function sections(){
     [...regroup, ...fitpns].forEach(pn=>{
       if(already.has(pn) || isDel(pn) || (S.custom[pn] && !RG.has(pn))) return;
       const p=part(pn); if(!p || kindOf(p)==="labor") return;
-      const g=typeOf(p); const name=(p.sub && p.subg===g) ? p.sub : gLabel(g);   // 품목별 세부 분류 (예: 새들백·스윙암백 / 러기지 랙·고정끈)
-      let s=secs.find(x=>x.name===name);
-      if(!s){ s={name, pns:[], grp:g, fit:true}; secs.push(s); }
-      if(!s.pns.includes(pn)) s.pns.push(pn);
+      const g=typeOf(p); const names=(p.sub && p.subg===g) ? ((p.subs||[]).length ? p.subs : [p.sub]) : [gLabel(g)];   // 품목별 세부 분류 (예: 새들백·스윙암백 / 운전자·동승자 발판) — 겸용 부품은 양쪽에 다 보임
+      names.forEach(name=>{
+        let s=secs.find(x=>x.name===name);
+        if(!s){ s={name, pns:[], grp:g, fit:true}; secs.push(s); }
+        if(!s.pns.includes(pn)) s.pns.push(pn);
+      });
     });
     // 세부 분류는 큰 분류 순서 → 많은 순으로 정렬 (직접 만든 카테고리는 앞에 그대로)
     const fixed=secs.filter(x=>!x.fit), fit=secs.filter(x=>x.fit);
