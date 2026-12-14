@@ -746,6 +746,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
       <div class="full"><label>고객 화면 설명 (품명 밑 작은 글씨 · 한 줄에 하나)</label><textarea class="t" id="e-pts" rows="1" style="min-height:0;height:42px;resize:vertical"></textarea></div>
       <div><label>부품 분류 <small id="e-ptype-auto" style="color:var(--muted)"></small></label><select class="t" id="e-ptype"></select></div>
       <div><label>구분</label><select class="t" id="e-kind"><option value="oem">정품</option><option value="after">사외품</option><option value="labor">공임 (할인·크레딧 제외)</option></select></div>
+      <div class="full"><label>세부 분류 <small style="color:var(--muted)">(목록에서 같은 품목끼리 묶이는 줄 · 예: 등받이·패드)</small></label><div style="display:flex;gap:8px"><select class="t" id="e-sub" style="flex:1"></select><input class="t hidden" id="e-subNew" placeholder="새 세부 분류 이름" style="flex:1"></div></div>
       <div><label>판매가 (원)</label><input class="t" id="e-price" inputmode="numeric"></div>
       <div><label>공임 시간 (예: 0.5 · 공임 없으면 0)</label><input class="t" id="e-hrs" inputmode="decimal"></div>
       <div><label>기본 수량 (견적에 담을 때 개수)</label><input class="t" id="e-qty" type="number" min="1" step="1" value="1"></div>
@@ -1745,7 +1746,7 @@ function openEdit(pn){
   $("e-sub").textContent = "저장하면 모든 차종에서 이 품번에 똑같이 적용돼요.";
   $("e-ko").value=p.ko||""; $("e-en").value=p.title||p.xen||""; $("e-pn").value=dPn(p); $("e-pnWarn").textContent="";
   $("e-price").value=num(p.price)?num(p.price).toLocaleString("ko-KR"):(p.free?"0":""); $("e-hrs").value=p.hrs??"";
-  $("e-ptype").innerHTML=typeOpts(typeOf(p)||"small"); $("e-ptype-auto").textContent = (p.type&&p.type!=="auto") ? "직접 지정함" : "이름으로 자동 분류됨";
+  $("e-ptype").innerHTML=typeOpts(typeOf(p)||"small"); eSubFill(p); $("e-ptype-auto").textContent = (p.type&&p.type!=="auto") ? "직접 지정함" : "이름으로 자동 분류됨";
   $("e-qty").value=baseQty(p); $("e-dc").value=dcOf(p)||"";
   $("e-kind").value=kindOf(p); $("e-cmis").value=p.cmis?"1":"0";
   $("e-pts").value=(p.points||[]).join("\n"); $("e-need").value=p.need||""; $("e-memo").value=p.memo||"";
@@ -1788,15 +1789,23 @@ let EBOX=null;
 function editInline(on){ const box=(EBOX ||= $("editModal").querySelector(".mbox")), form=document.querySelector("#sub-parts > .form");
   if(on){ if(box.parentElement!==$("sub-parts")){ $("sub-parts").insertBefore(box, form); } box.classList.add("inline"); form.style.display="none"; $("editModal").classList.add("hidden"); }
   else if(box.classList.contains("inline")){ box.classList.remove("inline"); $("editModal").appendChild(box); form.style.display=""; } }
+/* 세부 분류: 고른 부품 분류 안에서 이미 쓰는 세부 분류 목록 + 새로 만들기 */
+function subsOfGroup(g){ const set=new Set(); allPKeys().forEach(pn=>{ const p=part(pn); if(p && p.sub && (p.subg||typeOf(p))===g) (p.subs&&p.subs.length?p.subs:[p.sub]).forEach(x=>set.add(x)); }); return [...set].sort((a,b)=>a.localeCompare(b,"ko")); }
+function eSubFill(p){ const g=$("e-ptype").value; const cur=(p && p.sub && (p.subg||typeOf(p))===g) ? p.sub : ""; const L=subsOfGroup(g); if(cur && !L.includes(cur)) L.unshift(cur);
+  $("e-sub").innerHTML=`<option value="">(세부 분류 없음 · ${esc(typeLabel(g))}로 표시)</option>`+L.map(x=>`<option value="${esc(x)}" ${x===cur?"selected":""}>${esc(x)}</option>`).join("")+`<option value="__new">＋ 새 세부 분류 만들기…</option>`;
+  $("e-subNew").classList.add("hidden"); $("e-subNew").value=""; }
 function closeEdit(){ $("editModal").classList.add("hidden"); editInline(false); ePn=null; }
 async function saveEdit(){
   const g=id=>$(id).value.trim(); const b=DATA.parts[ePn]; const pn=ePn;
   const newPn=g("e-pn");
   if(newPn && pnKey(newPn)!==pnKey(dPn(part(pn)))){ const d=dupPart(newPn, pn); if(d){ await say(`중복된 품번(또는 같은 부품의 개정 전·후 품번)이라 바꿀 수 없어요.\n\n이미 등록된 부품: ${dPn(d)}\n${d.ko||d.title||""}`); return; } }
   const v={ pnShow: (newPn && newPn!==pn) ? newPn : "", ko:g("e-ko"), title:g("e-en"), price:num(g("e-price")), free: priceIn(g("e-price"))===0, hrs:g("e-hrs")===""?null:parseFloat(g("e-hrs")),
-    qty:Math.max(1,parseInt(g("e-qty"))||1), dc:dcOf({dc:g("e-dc")}), kind:g("e-kind"), type:g("e-ptype")===(guessType(b)||"small")?"":g("e-ptype"), cmis:g("e-cmis")==="1", points:g("e-pts").split("\n").map(x=>x.trim()).filter(Boolean), need:g("e-need"), memo:g("e-memo") };
+    qty:Math.max(1,parseInt(g("e-qty"))||1), dc:dcOf({dc:g("e-dc")}), kind:g("e-kind"), type:g("e-ptype")===(typeOf(b)||"small")?"":g("e-ptype"), cmis:g("e-cmis")==="1", points:g("e-pts").split("\n").map(x=>x.trim()).filter(Boolean), need:g("e-need"), memo:g("e-memo") };
   const cmp={pnShow:"", ko:b.ko||"", title:b.title||b.xen||"", price:num(b.price), free:false, hrs:b.hrs??null, kind:kindOf(b), qty:baseQty(b), dc:dcOf(b), type:"", cmis:!!b.cmis, points:b.points||[], need:b.need||"", memo:b.memo||""};
   const o={}; for(const k in v){ if(JSON.stringify(v[k])!==JSON.stringify(cmp[k])) o[k]=v[k]; }
+  { let sb=$("e-sub").value; if(sb==="__new") sb=g("e-subNew"); const pg=g("e-ptype");
+    const baseSub=(b.sub && (b.subg||typeOf(b))===pg) ? b.sub : "";
+    if(sb!==baseSub){ o.sub=sb; o.subg=pg; o.subs=sb?[sb]:[]; } }
   let imgId = S.over[pn]?.imgId;
   if(eImgNew){ $("e-save").disabled=true; const id=await uploadImg(eImgNew.blob); $("e-save").disabled=false; if(!id) return; imgId=id; }
   else if(eImgNew===null) imgId=undefined;
@@ -1823,6 +1832,8 @@ function setupEdit(){ modelsToggle($("e-models"));
   $("editModal").addEventListener("mousedown",e=>{ if(e.target.id==="editModal") closeEdit(); });
   document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ePn) closeEdit(); });
   $("e-save").onclick=saveEdit;
+  $("e-ptype").addEventListener("change",()=>eSubFill(part(ePn)));
+  $("e-sub").addEventListener("change",()=>{ const n=$("e-sub").value==="__new"; $("e-subNew").classList.toggle("hidden",!n); if(n) $("e-subNew").focus(); });
   $("e-catModel").onchange=rEditCatNames;
   $("e-catName").onchange=()=>$("e-catNew").classList.toggle("hidden", $("e-catName").value!=="__new");
   $("e-catAdd").onclick=async ()=>{
