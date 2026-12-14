@@ -1411,7 +1411,7 @@ function sections(){
     // 세부 분류는 큰 분류 순서 → 많은 순으로 정렬 (직접 만든 카테고리는 앞에 그대로)
     const fixed=secs.filter(x=>!x.fit), fit=secs.filter(x=>x.fit);
     const gi=x=>{ const i=PT_ORDER.indexOf(x.grp); return i<0?99:i; };
-    const SO=["운전자 발판","동승자 발판","하이웨이 페그","쉬프터 페그","브레이크 페달","가방","새들백·스윙암백","새들백·스윙암백 서포트","투어팩","라이너·오거나이저","러기지 랙·고정끈","1인 시트","2인 시트","동승자 시트","운전자 등받이","동승자 등받이","투어팩 등받이","등받이·패드","시시바","시시바 도킹·장착 부품","시트 커버"];
+    const SO=["운전자 발판","동승자 발판","하이웨이 페그","쉬프터 페그","브레이크 페달","가방","라이너·오거나이저","러기지 랙·고정끈","새들백·스윙암백 서포트","새들백·스윙암백","투어팩","1인 시트","2인 시트","동승자 시트","운전자 등받이","동승자 등받이","투어팩 등받이","등받이·패드","시시바","시시바 도킹·장착 부품","시트 커버"];
     const si=x=>{ const i=SO.indexOf(x.name); return i<0?99:i; };
     fit.sort((a,b)=>gi(a)-gi(b) || (a.name===gLabel(a.grp)?1:0)-(b.name===gLabel(b.grp)?1:0) || si(a)-si(b) || b.pns.length-a.pns.length);
     secs.length=0; secs.push(...fixed, ...fit);
@@ -1423,7 +1423,7 @@ function sections(){
         if(!ln){ ln={name:"라이너·오거나이저", pns:[], grp:"bag", fit:true}; const i=secs.indexOf(sec); secs.splice(fit.includes(sec)?i+1:secs.length,0,ln); fit.push(ln); }
         sec.pns=sec.pns.filter(pn=>!mv.includes(pn)); mv.forEach(pn=>{ if(!ln.pns.includes(pn)) ln.pns.push(pn); });
       });
-      if(ln){ secs.splice(secs.indexOf(ln),1); let at=secs.findIndex(x=>x.fit && x.name==="투어팩"); if(at<0){ secs.forEach((x,i)=>{ if(x.grp==="bag") at=i; }); } secs.splice(at<0?secs.length:at+1,0,ln); } }
+      if(ln){ secs.splice(secs.indexOf(ln),1); const nx=secs.findIndex(x=>x.fit && x.grp==="bag" && SO.indexOf(x.name)>SO.indexOf("라이너·오거나이저")); let at=nx; if(at<0){ secs.forEach((x,i)=>{ if(x.grp==="bag") at=i+1; }); } secs.splice(at<0?secs.length:at,0,ln); } }
     // 품목 순서: 투어팩은 스포트 → 그랜드 → 킹 → 찹 순, 그다음 색상 코드(품번 뒤 영문)끼리 모아서 — 새들백·로워 페어링 등도 같은 색상 순서
     const tpRank = t => /sport/i.test(t)||/스포트|스포츠/.test(t) ? 0 : /grand/i.test(t)||/그랜드/.test(t) ? 1 : /\bking\b/i.test(t)||/킹/.test(t) ? 2 : /chop/i.test(t)||/찹/.test(t) ? 3 : 4;
     const colorOf = pn => { const m=String(pn).match(/^\d{8}([A-Z]{2,3})$/); return m ? m[1] : ""; };
