@@ -573,7 +573,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
             <div class="full"><label>품번 (중복 등록 불가)</label><input class="t" id="mf-pn" placeholder="없으면 비워두기"><div id="mf-pnWarn" style="font-size:11px;color:#ff8a8a;margin-top:3px"></div></div>
             <div class="full"><label>고객 화면 설명 (품명 밑 작은 글씨 · 한 줄에 하나)</label><textarea class="t" id="mf-pts" rows="1" style="min-height:0;height:42px;resize:vertical"></textarea></div>
             <div><label>부품 분류</label><select class="t" id="mf-ptype"></select></div>
-            <div><label>구분</label><select class="t" id="mf-kind"><option value="oem">순정 (할인 적용 대상)</option><option value="after">사외품</option><option value="labor">공임 (할인·크레딧 제외)</option></select></div>
+            <div><label>구분</label><select class="t" id="mf-kind"><option value="oem">정품 (할인 적용 대상)</option><option value="after">사외품</option><option value="labor">공임 (할인·크레딧 제외)</option></select></div>
             <div><label>판매가 (원)</label><input class="t" id="mf-price" inputmode="numeric"></div>
             <div><label>공임 시간 (예: 1.5 · 공임 없으면 0)</label><input class="t" id="mf-hrs" inputmode="decimal"></div>
             <div><label>기본 수량 (견적에 담을 때 개수)</label><input class="t" id="mf-qty" type="number" min="1" step="1" value="1"></div>
@@ -745,7 +745,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
       <div class="full"><label>품번 (중복 등록 불가)</label><input class="t" id="e-pn"><div id="e-pnWarn" style="font-size:11px;color:#ff8a8a;margin-top:3px"></div></div>
       <div class="full"><label>고객 화면 설명 (품명 밑 작은 글씨 · 한 줄에 하나)</label><textarea class="t" id="e-pts" rows="1" style="min-height:0;height:42px;resize:vertical"></textarea></div>
       <div><label>부품 분류 <small id="e-ptype-auto" style="color:var(--muted)"></small></label><select class="t" id="e-ptype"></select></div>
-      <div><label>구분</label><select class="t" id="e-kind"><option value="oem">순정</option><option value="after">사외품</option><option value="labor">공임 (할인·크레딧 제외)</option></select></div>
+      <div><label>구분</label><select class="t" id="e-kind"><option value="oem">정품</option><option value="after">사외품</option><option value="labor">공임 (할인·크레딧 제외)</option></select></div>
       <div><label>판매가 (원)</label><input class="t" id="e-price" inputmode="numeric"></div>
       <div><label>공임 시간 (예: 0.5 · 공임 없으면 0)</label><input class="t" id="e-hrs" inputmode="decimal"></div>
       <div><label>기본 수량 (견적에 담을 때 개수)</label><input class="t" id="e-qty" type="number" min="1" step="1" value="1"></div>
@@ -1010,8 +1010,8 @@ function catGroup(sec){ if(sec && sec.grp) return sec.grp; const name = typeof s
   if(!_cgCache.has(name)) _cgCache.set(name, guessCatGroup(name, typeof sec==="string" ? catPnsAll(name) : sec.pns)); return _cgCache.get(name); }
 const saveCGroup = () => write("cfg/cgroup", {map:S.cgroup||{}});
 const grpOpts = sel => `<option value="rec" ${sel==="rec"?"selected":""}>⭐ 권장 옵션</option>` + PT_ORDER.map(k=>`<option value="${k}" ${k===sel?"selected":""}>${PTMAP[k][2]}</option>`).join("");
-const KLABEL = {oem:"순정", after:"사외품", labor:"공임"};
-const kLabel = k => KLABEL[k] || "순정";
+const KLABEL = {oem:"정품", after:"사외품", labor:"공임"};
+const kLabel = k => KLABEL[k] || "정품";
 const kindOf = p => p.kind || ((p.title || /^\d{8}[A-Z]*$|^\d{5}-\d{2}[A-Z]*$/.test(p.pn)) ? "oem" : "after");
 const blobUrl = id => String(id).startsWith("@") ? String(id).slice(1) : (window.BLOB_BASE||"/_blob/")+id;
 const partImg = p => p.imgId ? blobUrl(p.imgId) : (p.img || "");
@@ -2731,7 +2731,7 @@ function renderCust(){
   if(S.mode==="focus" && S.focus && part(S.focus)){
     const p = part(S.focus); const img = partImg(p);
     const x = ps.find(y=>y.p.pn===p.pn);
-    const kind = {after:"AFTERMARKET · 사외품", labor:"LABOR · 공임"}[kindOf(p)] || "GENUINE · 순정 액세서리";
+    const kind = {after:"AFTERMARKET · 사외품", labor:"LABOR · 공임"}[kindOf(p)] || "GENUINE · 정품 액세서리";
     const pts = (p.points||[]).length ? `<div class="f-points">${p.points.map(t=>`<div>${esc(t)}</div>`).join("")}</div>` : `<div style="height:3vh"></div>`;
     const base = x ? x.base : num(p.price);
     let dealLine = "";
