@@ -884,6 +884,11 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
+const BUILD="20261214212401";
+/* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
+setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
+  if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
+    if(!busy) location.reload(); } }catch(e){} }, 60000);
 let DATA = null;
 const MODE = location.hash === "#customer" ? "customer" : (location.hash === "#m" || (!location.hash && Math.min(screen.width, innerWidth) < 700)) ? "mobile" : "staff";
 
@@ -1401,7 +1406,7 @@ function sections(){
   { const fitpns=new Set(); grp(S.model).forEach(x=>{ const st=fitBy()[x]; if(st) st.forEach(pn=>fitpns.add(pn)); });
     const already=new Set(secs.flatMap(x=>x.pns)); const RG=new Set(regroup);
     [...regroup, ...fitpns].forEach(pn=>{
-      if(already.has(pn) || isDel(pn) || (S.custom[pn] && !RG.has(pn))) return;
+      if(isDel(pn) || (S.custom[pn] && !RG.has(pn))) return;   // 직접 만든 칸에 들어 있어도 해당 세부 분류에는 빠짐없이 같이 보임
       const p=part(pn); if(!p || kindOf(p)==="labor") return;
       const g=typeOf(p); const names=(p.sub && p.subg===g) ? ((p.subs||[]).length ? p.subs : [p.sub]) : [gLabel(g)];   // 품목별 세부 분류 (예: 새들백·스윙암백 / 운전자·동승자 발판) — 겸용 부품은 양쪽에 다 보임
       names.forEach(name=>{
