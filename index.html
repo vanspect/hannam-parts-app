@@ -117,6 +117,12 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:none;border-color:var(--or
 .m-deal{display:flex;align-items:center;gap:8px}.m-deal label{font-weight:700;white-space:nowrap}.m-deal input{flex:1;min-width:0;width:100%;padding:10px;border-radius:9px;border:1px solid #333;background:#0f0f12;color:#fff;font-size:17px;text-align:right}.m-deal span{flex:0 0 auto}
 .m-chk{display:flex;gap:14px;margin-top:9px;flex-wrap:wrap;font-size:14px}.m-chk input{width:18px;height:18px;vertical-align:-3px;accent-color:#f36f21}
 .m-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;-webkit-overflow-scrolling:touch}.m-chips button{flex:none;padding:7px 12px;border-radius:20px;border:1px solid #333;background:#1e1e23;color:#ccc;font-size:13.5px;font-weight:700;white-space:nowrap}.m-chips button.on{background:#2a1d12;border-color:#f36f21;color:#ffb488}
+.m-catbtn{width:100%;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:1px solid #f36f21;background:#1f1710;color:#fff;text-align:left}
+.m-catbtn small{color:#aaa;font-size:12px;flex:none}.m-catbtn b{flex:1;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m-catbtn i{font-style:normal;color:#f36f21;font-weight:800;font-size:13px;flex:none}
+.m-sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:120;display:flex;align-items:flex-end;justify-content:center}.m-sheet.hidden{display:none}
+.m-sbox{width:100%;max-width:560px;max-height:80vh;overflow:auto;background:#16161a;border-radius:16px 16px 0 0;padding:14px 12px calc(16px + env(safe-area-inset-bottom))}
+.m-shd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.m-shd b{font-size:17px;color:#fff}.m-shd button{background:none;border:1px solid #444;color:#ccc;border-radius:8px;width:34px;height:34px;font-size:15px}
+.m-sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.m-sgrid button{padding:13px 8px;border-radius:10px;border:1px solid #333;background:#1e1e23;color:#ddd;font-size:15px;font-weight:700}.m-sgrid button.on{background:#f36f21;border-color:#f36f21;color:#fff}
 .m-row{display:flex;align-items:center;gap:9px;padding:9px 2px;border-top:1px solid #24242a}
 .m-item{padding:9px 2px;border-top:1px solid #24242a}.m-item .l1{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.m-item .l1 .pr{flex:none;color:#fff}
 .m-item .l2{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:5px}.m-item .l2 small{color:#888;font-size:12px;min-width:0}.m-item .cr{font-style:normal;color:#8fc1ff}
@@ -903,7 +909,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261215134545";
+const BUILD="20261216073119";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -3163,7 +3169,12 @@ function rMobile(){
   $("m-disc-l").textContent=`신차 정품 할인 ${num(S.discRate)}%`; $("m-labor-l").textContent=`신차 공임 할인 ${num(S.laborPct??50)}%`;
   // 분류 칩
   const G=mGroups(); if(!G.some(([k])=>k===mv.grp)) mv.grp=G[0][0];
-  $("m-chips").innerHTML=G.map(([k,l])=>`<button class="${k===mv.grp&&!mv.q?"on":""}" data-mg="${k}">${k==="rec"?"⭐ ":""}${esc(l)}</button>`).join("");
+  /* 카테고리: 옆으로 넘기는 대신 버튼 하나 → 누르면 전체 카테고리 창 */
+  const cur=G.find(([k])=>k===mv.grp)||G[0];
+  $("m-chips").innerHTML=`<button class="m-catbtn" data-mcat="1"><small>카테고리</small><b>${mv.q?"검색 결과":(cur[0]==="rec"?"⭐ ":"")+esc(cur[1])}</b><i>▾ 바꾸기</i></button>`;
+  let sh=$("m-catsheet"); if(!sh){ sh=document.createElement("div"); sh.id="m-catsheet"; sh.className="m-sheet hidden"; document.body.appendChild(sh);
+    sh.onclick=e=>{ const b=e.target.closest("[data-mg]"); if(b){ mv.grp=b.dataset.mg; mv.q=""; $("m-q").value=""; sh.classList.add("hidden"); rMobile(); window.scrollTo({top:$("m-chips").getBoundingClientRect().top+scrollY-10}); return; } if(e.target===sh || e.target.closest("[data-mclose]")) sh.classList.add("hidden"); }; }
+  sh.innerHTML=`<div class="m-sbox"><div class="m-shd"><b>카테고리 선택</b><button data-mclose="1">✕</button></div><div class="m-sgrid">${G.map(([k,l])=>`<button class="${k===mv.grp&&!mv.q?"on":""}" data-mg="${k}">${k==="rec"?"⭐ ":""}${esc(l)}</button>`).join("")}</div></div>`;
   // 부품 목록
   const inP=new Set(plan());
   const list=mList();
@@ -3210,7 +3221,7 @@ function setupMobile(){
   $("m-credit").addEventListener("input",e=>{ deal().credit=num(e.target.value); rMobile(); });
   $("m-disc").onchange=e=>{ deal().discOn=e.target.checked; rMobile(); };
   $("m-labor").onchange=e=>{ deal().laborOn=e.target.checked; rMobile(); };
-  $("m-chips").onclick=e=>{ const b=e.target.closest("[data-mg]"); if(!b) return; mv.grp=b.dataset.mg; mv.q=""; $("m-q").value=""; rMobile(); };
+  $("m-chips").onclick=e=>{ if(e.target.closest("[data-mcat]")){ $("m-catsheet")?.classList.remove("hidden"); return; } const b=e.target.closest("[data-mg]"); if(!b) return; mv.grp=b.dataset.mg; mv.q=""; $("m-q").value=""; rMobile(); };
   $("m-q").addEventListener("input",e=>{ mv.q=e.target.value; rMobile(); });
   $("m-list").onclick=e=>{ const mi=e.target.closest(".mi"); if(mi && !mi.classList.contains("none")){ const p=part(mi.closest("[data-mpn]").dataset.mpn); mZoom(partImg(p), p.ko||p.title||""); return; }
     const r=e.target.closest("[data-mpn]"); if(!r) return; const pn=r.dataset.mpn; const pl=plan();
