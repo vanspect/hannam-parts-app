@@ -538,6 +538,35 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 .m-shd .m-back{font-size:24px;line-height:30px}.m-shd b{flex:1;margin:0 10px}
 .m-slist{display:flex;flex-direction:column;gap:8px}.m-slist button{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;border-radius:12px;border:1px solid #333;background:#1e1e23;color:#eee;font-size:16px;font-weight:700;text-align:left}
 .m-slist button em{font-style:normal;color:#8a8a90;font-size:14px;font-weight:600}.m-slist button.on{background:#f36f21;border-color:#f36f21;color:#fff}.m-slist button.on em{color:#ffe2cf}
+
+/* ===== PC(직원) 화면 다듬기: 구성 유지, 폰트·여백·카드만 ===== */
+#staff{background:#0b0b0d;letter-spacing:-.01em}
+#staff .s-top{background:linear-gradient(180deg,#151518,#0f0f11);border-bottom:1px solid #222226;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.35);position:relative;z-index:5}
+#staff .brand b{font-size:20px;font-weight:800;letter-spacing:-.02em}#staff .brand small{letter-spacing:.18em;font-weight:700}
+#staff .tabs{background:#17171a;border:1px solid #26262b;border-radius:12px;padding:4px}
+#staff .tabs button{border-radius:9px;padding:7px 16px;font-size:13.5px;transition:background .15s,color .15s}#staff .tabs button:hover:not(.on){color:#fff;background:#222226}
+#staff .btn{background:#1b1b1f;border:1px solid #2d2d33;border-radius:10px;font-weight:700;transition:border-color .15s,background .15s,transform .1s}
+#staff .btn:hover{border-color:#55555c;background:#222227}#staff .btn:active{transform:scale(.97)}
+#staff .btn.primary{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 4px 14px rgba(242,106,27,.28)}#staff .btn.primary:hover{background:#ff7a2b}#staff .btn.on{background:rgba(242,106,27,.14);border-color:var(--orange);color:#ffb488}#staff .btn.cron{background:var(--crsoft);border-color:var(--cr);color:#9fd6ff}
+#staff a.btn{color:#e6e6e6}
+#staff .side{background:#0e0e10;padding:14px 14px 18px;gap:12px}
+#staff .side .mini{border-radius:14px;overflow:hidden}
+#staff .sums{background:#141417;border:1px solid #232328;border-radius:16px;padding:14px 16px}
+#staff .sums .sr{font-size:13.5px;padding:4px 0}#staff .sums .fin b{font-size:28px;letter-spacing:-.02em}
+#staff input.t,#staff select{border-radius:10px}
+#staff .ptabs > button{background:#111113;font-size:14px;padding:12px}#staff .ptabs > button.on{background:linear-gradient(180deg,#1f1610,#151110)}
+#staff #secs .btn.sm{border-radius:20px;padding:6px 13px;font-size:12.5px;background:#17171a}
+#staff #secs .btn.grp.on{box-shadow:0 3px 12px rgba(242,106,27,.3)}
+#staff .pcard{background:#141417;border:1px solid #26262b;border-radius:14px;transition:transform .15s,box-shadow .15s,border-color .15s;overflow:hidden}
+#staff .pcard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.45);border-color:#45454c}
+#staff .pcard.inplan{border-color:var(--orange);box-shadow:0 0 0 1px var(--orange) inset,0 8px 22px rgba(242,106,27,.18)}
+#staff .pcard .ci{border-radius:13px 13px 0 0}
+#staff .pcard .cb{padding:8px 9px 9px;gap:3px}
+#staff .pcard .nm{font-size:12.5px;line-height:1.38;min-height:34px}
+#staff .pcard .pnn{font-size:10px;letter-spacing:.02em}
+#staff .pcard .pr{font-size:13.5px;font-weight:900;letter-spacing:-.01em}
+#staff .pcard .qb{gap:3px}#staff .pcard .qb button{width:21px;height:21px;border-radius:50%;font-size:12px}
+#staff .pcard .ci .tg{transform:scale(.9)}
 </style>
 </head>
 <body>
@@ -971,7 +1000,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
-const BUILD="20261216074636";
+const BUILD="20261216075425";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
