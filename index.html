@@ -1000,7 +1000,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
-const BUILD="20261216075425";
+const BUILD="20261216075704";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1154,7 +1154,7 @@ function applicable(pn, mid){
   return baseSecs(mid).some(s=>s.pns.includes(pn)) || poolOf(mid).includes(pn) || fitMatch(pn, mid);
 }
 const plan = () => (S.plans[S.model] ||= []);
-const deal = () => (S.deal[S.model] ||= {credit:0, cf:{}, discOn:true});
+const deal = () => (S.deal[S.model] ||= (MODE==="mobile" ? {credit:0, cf:{}, discOn:false, laborOn:false} : {credit:0, cf:{}, discOn:true}));   // 모바일은 할인 체크 해제 상태로 시작
 const setOf = () => (S.setOf[S.model] ||= {});
 /* 장착 위치: 보통 1곳, 블랙박스(2채널)처럼 2곳인 품목은 [[x,y],[x,y]] */
 const ptsOf = v => !v ? [] : Array.isArray(v[0]) ? v : [v];
@@ -3320,6 +3320,7 @@ async function mCopy(){
 }
 function setupMobile(){
   $("staff").remove(); $("mobile").classList.remove("hidden");
+  Object.values(S.deal||{}).forEach(d=>{ d.discOn=false; d.laborOn=false; });
   $("m-years").onclick=e=>{ const b=e.target.closest("[data-my]"); if(!b) return; view.year=b.dataset.my; try{ localStorage.setItem("hd_year",view.year); }catch(_){ } rMobile(); };
   $("m-model").onchange=e=>{ S.model=e.target.value; mv.grp="rec"; mv.sub=null; rMobile(); };
   $("m-credit").addEventListener("input",e=>{ deal().credit=num(e.target.value); rMobile(); });
