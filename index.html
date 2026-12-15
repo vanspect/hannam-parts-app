@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할리 부품 상담</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{--bg:#0e0e0f;--panel:#18181a;--line:#2c2c30;--text:#f3f1ec;--muted:#9a978f;--orange:#f26a1b;--osoft:rgba(242,106,27,.14);--ok:#3fb27f;--cr:#4fb3ff;--crsoft:rgba(79,179,255,.13)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+body{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;color:inherit}
 .hidden{display:none!important}
 .grow{flex:1}
@@ -482,29 +483,85 @@ body>#cpop{z-index:300}
 #loadmask .lm-spin{width:42px;height:42px;border:4px solid #333;border-top-color:var(--orange);border-radius:50%;animation:lmspin .8s linear infinite}
 #loadmask .lm-txt{color:#aaa;font-size:14px;font-weight:700}
 @keyframes lmspin{to{transform:rotate(360deg)}}
+
+/* ===== 모바일: 앱 스타일 ===== */
+#mobile{max-width:600px;margin:0 auto;padding:0 0 120px;background:#0a0a0c;color:#f2f2f2;font-size:15px;letter-spacing:-.01em;min-height:100vh}
+#mobile .m-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;padding:12px 18px;background:rgba(10,10,12,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#mobile .m-bar img{height:30px}#mobile .m-brand{flex:1}#mobile .m-brand b{display:block;font-size:17px;font-weight:800;letter-spacing:.42em}#mobile .m-brand small{display:block;font-size:10px;letter-spacing:.32em;color:#f36f21;font-weight:700;margin-top:1px}
+#mobile .m-cartic{position:relative;background:none;border:none;color:#fff;padding:6px}#mobile .m-cartic i{position:absolute;top:0;right:-2px;min-width:18px;height:18px;border-radius:9px;background:#f36f21;color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:18px;text-align:center;padding:0 4px}
+#mobile .m-hero{position:relative;height:min(78vw,430px);background:#111 center/cover no-repeat;overflow:hidden}
+#mobile .m-hero-img{position:absolute;inset:0;background:#fff center 38%/88% auto no-repeat}
+#mobile .m-hero-fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,12,0) 40%,rgba(10,10,12,.75) 72%,#0a0a0c 100%)}
+#mobile .m-hero-tx{position:absolute;left:20px;right:20px;bottom:16px}
+#mobile .m-yr{display:inline-flex;gap:0;margin:0 0 10px;background:rgba(255,255,255,.14);border-radius:30px;padding:3px;backdrop-filter:blur(8px)}
+#mobile .m-yr button{flex:none;padding:7px 16px;border:none;border-radius:30px;background:none;color:#ddd;font-weight:800;font-size:14px}#mobile .m-yr button.on{background:#fff;color:#111}
+#mobile .m-hero h1{font-size:34px;font-weight:900;line-height:1.05;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.4)}
+#mobile .m-hero p{font-size:16px;color:#d6d6d6;margin-top:4px;font-weight:600}
+#mobile .m-pick{position:relative;display:inline-flex;align-items:center;gap:4px;margin-top:12px;padding:8px 14px;border-radius:30px;background:#f36f21;color:#fff;font-weight:800;font-size:14px}
+#mobile .m-pick select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+#mobile .m-wrap{padding:6px 16px 0}
+#mobile .m-card{background:#151518;border-radius:18px;padding:16px;margin-bottom:14px}
+#mobile .m-deal{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #26262b}#mobile .m-deal label{font-weight:800;font-size:16px}
+#mobile .m-deal input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:none;background:#0d0d10;color:#fff;font-size:20px;font-weight:800;text-align:right}#mobile .m-deal span{color:#999}
+#mobile .m-sw{display:flex;align-items:center;justify-content:space-between;padding:13px 0 2px;font-size:15.5px;font-weight:600}
+#mobile .m-sw input{display:none}#mobile .m-sw i{width:48px;height:28px;border-radius:20px;background:#3a3a40;position:relative;transition:.2s;flex:none}
+#mobile .m-sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+#mobile .m-sw input:checked+i{background:#f36f21}#mobile .m-sw input:checked+i::after{left:23px}
+#mobile .m-search{display:flex;align-items:center;gap:10px;background:#fff;color:#888;border-radius:30px;padding:12px 18px;margin:4px 0 22px}
+#mobile .m-search input{flex:1;border:none;outline:none;background:none;font-size:16px;color:#111;font-family:inherit}
+#mobile .m-sec-h{margin:0 2px 10px}#mobile .m-sec-h b{display:block;font-size:24px;font-weight:900;letter-spacing:-.02em}#mobile .m-sec-h small{color:#8a8a90;font-size:13.5px}
+#mobile .m-chips{display:block;overflow:visible;margin-bottom:14px;padding:0}
+#mobile .m-catbtn{border:none;background:#151518;border-radius:16px;padding:14px 16px}#mobile .m-catbtn b{font-size:18px}
+#mobile .m-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+#mobile .m-grid .m-row{flex-direction:column;align-items:stretch;gap:0;padding:0;border:none;background:#151518;border-radius:16px;overflow:hidden}
+#mobile .m-grid .m-row.on{background:#22170f;box-shadow:inset 0 0 0 2px #f36f21}
+#mobile .m-grid .mi{width:100%;height:auto;aspect-ratio:1/1;border-radius:0;background-size:contain;background-color:#fff}
+#mobile .m-grid .mi.none{background:#202024}
+#mobile .m-grid .mt{padding:10px 12px 0}#mobile .m-grid .mt b{font-size:14.5px;font-weight:700;line-height:1.35;min-height:2.7em}#mobile .m-grid .mt small{font-size:11.5px;margin-top:4px;color:#7d7d84}
+#mobile .m-grid .mp{flex-direction:row;align-items:center;justify-content:space-between;padding:8px 12px 12px}#mobile .m-grid .mp b{font-size:16px;font-weight:900}
+#mobile .m-grid .mp button{width:36px;height:36px;border-radius:50%;padding:0;font-size:0}#mobile .m-grid .mp button::before{content:"+";font-size:22px;line-height:36px;font-weight:700}
+#mobile .m-grid .m-row.on .mp button{background:#f36f21;color:#fff}#mobile .m-grid .m-row.on .mp button::before{content:"✓";font-size:17px}
+#mobile .m-empty{grid-column:1/-1;text-align:center;padding:30px 0}
+#mobile .m-cartbox{background:#151518;border-radius:18px;padding:18px 16px;margin:26px 0 10px}
+#mobile .m-h b{font-size:22px;font-weight:900}#mobile .m-h button{border-radius:20px;padding:6px 12px}
+#mobile .m-item{padding:13px 0;border-top:1px solid #26262b}#mobile .m-item .l1{font-size:15px}
+#mobile #m-sum{margin-top:10px;padding-top:12px;border-top:1px solid #333}#mobile #m-sum>div{display:flex;justify-content:space-between;padding:3px 0;color:#bbb;font-size:14px}
+#mobile #m-sum .tot{color:#fff;font-size:18px;font-weight:900;margin-top:6px}#mobile #m-sum .tot b{color:#f36f21;font-size:22px}#mobile #m-sum .neg{color:#8fc1ff}#mobile #m-sum .cl{color:#8fc1ff;font-size:13px}
+#mobile .m-again{width:100%;margin-top:14px;padding:12px;border-radius:14px;border:1px solid #333;background:none;color:#bbb;font-weight:700;font-size:14px}
+#mobile .m-foot{left:50%;transform:translateX(-50%);width:100%;max-width:600px;display:flex;align-items:center;gap:8px;background:rgba(14,14,17,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #222;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#mobile .m-ftot{flex:1;min-width:0}#mobile .m-ftot small{display:block;color:#9a9aa0;font-size:12px}#mobile .m-ftot b{display:block;font-size:22px;font-weight:900;color:#fff;white-space:nowrap}
+#mobile .m-fb{flex:none;padding:14px 14px;border-radius:14px;border:1px solid #3a3a40;background:#1d1d21;color:#eee;font-weight:800;font-size:14.5px}#mobile .m-fb.pri{background:#f36f21;border-color:#f36f21;color:#fff}
+body:has(#mobile:not(.hidden)){background:#0a0a0c}
+body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bottom:110px!important}
 </style>
 </head>
 <body>
 <div id="loadmask"><div class="lm-box"><div class="lm-spin"></div><div class="lm-txt">불러오는 중…</div></div></div>
 
 <div id="mobile" class="hidden">
-  <div class="m-top"><img src="logo.png" alt=""><div><b>신차 옵션 간편 견적</b><small>HARLEY-DAVIDSON 한남</small></div></div>
-  <div class="m-box">
-    <div class="m-yr" id="m-years"></div>
-    <select id="m-model" class="m-sel"></select>
-    <div class="m-deal"><label>크레딧</label><input id="m-credit" inputmode="numeric" placeholder="0" data-money><span>원</span></div>
-    <div class="m-chk"><label><input type="checkbox" id="m-disc"> <span id="m-disc-l">신차 정품 할인</span></label><label><input type="checkbox" id="m-labor" checked> <span id="m-labor-l">신차 공임 할인</span></label></div>
-  </div>
-  <div class="m-box">
-    <input id="m-q" class="m-sel" placeholder="품번·이름 검색">
+  <header class="m-bar"><img src="logo.png" alt=""><div class="m-brand"><b>HANNAM</b><small>ACCESSORY PLAN</small></div>
+    <button class="m-cartic" id="m-tocart2" aria-label="담은 옵션"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg><i id="m-cnt2">0</i></button></header>
+  <section class="m-hero"><div class="m-hero-img" id="m-heroimg"></div><div class="m-hero-fade"></div>
+    <div class="m-hero-tx"><div class="m-yr" id="m-years"></div><h1 id="m-en"></h1><p id="m-ko"></p>
+      <label class="m-pick"><span>차종 변경</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg><select id="m-model"></select></label></div></section>
+  <div class="m-wrap">
+    <div class="m-card m-dealc">
+      <div class="m-deal"><label>크레딧</label><input id="m-credit" inputmode="numeric" placeholder="0" data-money><span>원</span></div>
+      <label class="m-sw"><span id="m-disc-l">신차 정품 할인</span><input type="checkbox" id="m-disc"><i></i></label>
+      <label class="m-sw"><span id="m-labor-l">신차 공임 할인</span><input type="checkbox" id="m-labor" checked><i></i></label>
+    </div>
+    <div class="m-search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="m-q" placeholder="품번·이름으로 찾기"></div>
+    <div class="m-sec-h"><b>부품 고르기</b><small>카테고리를 눌러 바꿀 수 있어요</small></div>
     <div class="m-chips" id="m-chips"></div>
-    <div id="m-list"></div>
+    <div id="m-list" class="m-grid"></div>
+    <div class="m-cartbox" id="m-cartbox">
+      <div class="m-h"><b>담은 옵션 <span id="m-cnt">0</span></b><button id="m-reset">비우기</button></div>
+      <div id="m-cart"></div>
+      <div id="m-sum"></div>
+      <button class="m-again" id="m-new">↻ 처음부터 다시</button>
+    </div>
   </div>
-  <div class="m-box" id="m-cartbox">
-    <div class="m-h"><b>담은 옵션 <span id="m-cnt">0</span></b><button id="m-reset">비우기</button></div>
-    <div id="m-cart"></div>
-  </div>
-  <div class="m-foot"><div id="m-sum"></div><div class="m-btns"><button id="m-tocart">담은 옵션 보기</button><button id="m-new">↻ 재설정</button><button class="pri" id="m-copy">📋 부품팀에 보낼 내용 복사</button></div></div>
+  <div class="m-foot"><div class="m-ftot"><small id="m-fsub">담은 옵션 없음</small><b id="m-ftotal">₩0</b></div><button class="m-fb" id="m-tocart">담은 옵션</button><button class="m-fb pri" id="m-copy">부품팀에 보내기</button></div>
   <div class="modal hidden" id="m-copymodal"><div class="mbox" style="width:92vw"><h3>아래 내용을 길게 눌러 복사하세요</h3><textarea id="m-copybox" class="t" style="height:50vh;font-size:14px"></textarea><div style="text-align:right;margin-top:8px"><button class="btn" id="m-copyclose">닫기</button></div></div></div>
 </div>
 <div id="staff" class="hidden">
@@ -909,7 +966,7 @@ body>#cpop{z-index:300}
 </script>
 <script>
 "use strict";
-const BUILD="20261216073119";
+const BUILD="20261216073931";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -3167,6 +3224,8 @@ function rMobile(){
   if(document.activeElement!==$("m-credit")) $("m-credit").value = num(d.credit) ? num(d.credit).toLocaleString("ko-KR") : "";
   $("m-disc").checked=!!d.discOn; $("m-labor").checked=d.laborOn!==false;
   $("m-disc-l").textContent=`신차 정품 할인 ${num(S.discRate)}%`; $("m-labor-l").textContent=`신차 공임 할인 ${num(S.laborPct??50)}%`;
+  // 상단 차량 사진·이름
+  { const mm=DATA.models.find(x=>x.id===S.model)||{}; const im=bikeImgOf(S.model); $("m-heroimg").style.backgroundImage=im?`url('${im}')`:"none"; $("m-en").textContent=mm.en||""; $("m-ko").textContent=mm.ko||""; }
   // 분류 칩
   const G=mGroups(); if(!G.some(([k])=>k===mv.grp)) mv.grp=G[0][0];
   /* 카테고리: 옆으로 넘기는 대신 버튼 하나 → 누르면 전체 카테고리 창 */
@@ -3184,7 +3243,8 @@ function rMobile(){
       <div class="mp"><b>${num(p.price)||p.free?won(lineTotal(p)):"-"}</b><button>${on?"✓ 담김":"+ 담기"}</button></div></div>`; }).join("") || `<div class="m-empty">해당하는 부품이 없어요.</div>`;
   // 담은 옵션
   const pr=priced();
-  $("m-cnt").textContent=pr.items.length;
+  $("m-cnt").textContent=pr.items.length; $("m-cnt2").textContent=pr.items.length; $("m-cnt2").style.display=pr.items.length?"":"none";
+  $("m-ftotal").textContent=won(pr.total); $("m-fsub").textContent=pr.items.length?`${pr.items.length}개 담음 · 최종 금액`:"담은 옵션 없음";
   $("m-cart").innerHTML = pr.items.map((x,i)=>{ const p=x.p;
     return `<div class="m-item" data-mpn="${esc(p.pn)}"><div class="l1"><b>${i+1}. ${esc(p.ko||p.title)}</b><b class="pr">${won(x.lab?x.base:x.final)}</b></div>
       <div class="l2"><small>${esc(dPn(p))}${x.cred?` · <i class="cr">크레딧 -${won(x.cred)}</i>`:""}${x.disc?` · 할인 -${won(x.disc)}`:""}</small>
@@ -3237,7 +3297,7 @@ function setupMobile(){
   $("m-new").onclick=async()=>{ if(plan().length || num(deal().credit)){ if(!(await ask("처음부터 다시 할까요? 담은 옵션과 크레딧이 모두 지워져요.","재설정"))) return; }
     freshQuote(); mv.q=""; mv.grp="rec"; $("m-q").value=""; $("m-credit").value=""; window.scrollTo(0,0); rMobile(); toast("새 견적으로 재설정했어요"); }; $("m-reset").onclick=async()=>{ if(!plan().length) return; if(!(await ask("담은 옵션을 모두 비울까요?","비우기"))) return; S.plans[S.model]=[]; S.deal[S.model]={credit:0,cf:{},discOn:true}; if(S.pq) S.pq[S.model]={}; rMobile(); };
   $("m-copyclose").onclick=()=>$("m-copymodal").classList.add("hidden");
-  $("m-tocart").onclick=()=>$("m-cartbox").scrollIntoView({behavior:"smooth"});
+  $("m-tocart").onclick=$("m-tocart2").onclick=()=>$("m-cartbox").scrollIntoView({behavior:"smooth"});
   rMobile();
 }
 
