@@ -533,6 +533,11 @@ body>#cpop{z-index:300}
 #mobile .m-fb{flex:none;padding:14px 14px;border-radius:14px;border:1px solid #3a3a40;background:#1d1d21;color:#eee;font-weight:800;font-size:14.5px}#mobile .m-fb.pri{background:#f36f21;border-color:#f36f21;color:#fff}
 body:has(#mobile:not(.hidden)){background:#0a0a0c}
 body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bottom:110px!important}
+#mobile .m-catbtn .m-subn{color:#f36f21;font-weight:800}
+.m-sgrid button small{margin-left:6px;color:#f36f21;font-size:16px;font-weight:900}
+.m-shd .m-back{font-size:24px;line-height:30px}.m-shd b{flex:1;margin:0 10px}
+.m-slist{display:flex;flex-direction:column;gap:8px}.m-slist button{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;border-radius:12px;border:1px solid #333;background:#1e1e23;color:#eee;font-size:16px;font-weight:700;text-align:left}
+.m-slist button em{font-style:normal;color:#8a8a90;font-size:14px;font-weight:600}.m-slist button.on{background:#f36f21;border-color:#f36f21;color:#fff}.m-slist button.on em{color:#ffe2cf}
 </style>
 </head>
 <body>
@@ -966,7 +971,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
-const BUILD="20261216073931";
+const BUILD="20261216074636";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -3196,7 +3201,7 @@ function setupCust(){
 }
 
 /* ---------- 모바일 간편 견적 (차량 영업팀 참고용) ---------- */
-const mv = {grp:"rec", q:""};
+const mv = {grp:"rec", q:"", sub:null, sheetG:null};
 function mGroups(){ const secs=sections().filter(x=>!x.isSet && !x.pool && x.pns.length);
   const G=[]; if(secs.some(x=>x.name===REC_NAME)) G.push(["rec", REC_NAME]);
   PT_ORDER.forEach(g=>{ if(secs.some(x=>catGroup(x)===g)) G.push([g, gLabel(g)]); });
@@ -3206,9 +3211,10 @@ function mList(){
   let pns;
   if(q) pns=[...new Set(secs.flatMap(x=>x.pns))].filter(pn=>{ const p=part(pn); return p && [p.ko,p.title,p.xen,pn,dPn(p)].join(" ").toLowerCase().includes(q); });
   else if(mv.grp==="*") pns=[...new Set(secs.flatMap(x=>x.pns))];
-  else pns=[...new Set(secs.filter(x=>!x.pool && (mv.grp==="rec" ? x.name===REC_NAME : catGroup(x)===mv.grp && x.name!==REC_NAME)).flatMap(x=>x.pns))];
+  else pns=[...new Set(secs.filter(x=>!x.pool && (mv.grp==="rec" ? x.name===REC_NAME : catGroup(x)===mv.grp && x.name!==REC_NAME && (!mv.sub || x.name===mv.sub))).flatMap(x=>x.pns))];
   return pns.map(part).filter(p=>p && kindOf(p)!=="labor");
 }
+function mSubs(g){ return sections().filter(x=>!x.isSet && !x.pool && x.pns.length && x.name!==REC_NAME && catGroup(x)===g); }
 function mZoom(src,name){ let z=$("m-zoom"); if(!z){ z=document.createElement("div"); z.id="m-zoom"; z.onclick=()=>z.classList.remove("on"); document.body.appendChild(z); }
   z.innerHTML=`<img src="${src}"><div class="zn">${esc(name)}</div>`; z.classList.add("on"); }
 function rMobile(){
@@ -3228,12 +3234,21 @@ function rMobile(){
   { const mm=DATA.models.find(x=>x.id===S.model)||{}; const im=bikeImgOf(S.model); $("m-heroimg").style.backgroundImage=im?`url('${im}')`:"none"; $("m-en").textContent=mm.en||""; $("m-ko").textContent=mm.ko||""; }
   // 분류 칩
   const G=mGroups(); if(!G.some(([k])=>k===mv.grp)) mv.grp=G[0][0];
-  /* 카테고리: 옆으로 넘기는 대신 버튼 하나 → 누르면 전체 카테고리 창 */
+  /* 카테고리: 버튼 하나 → 카테고리 창 → (세부 카테고리가 있으면) 세부 카테고리 창 */
   const cur=G.find(([k])=>k===mv.grp)||G[0];
-  $("m-chips").innerHTML=`<button class="m-catbtn" data-mcat="1"><small>카테고리</small><b>${mv.q?"검색 결과":(cur[0]==="rec"?"⭐ ":"")+esc(cur[1])}</b><i>▾ 바꾸기</i></button>`;
+  if(mv.sub && !mSubs(mv.grp).some(x=>x.name===mv.sub)) mv.sub=null;
+  $("m-chips").innerHTML=`<button class="m-catbtn" data-mcat="1"><small>카테고리</small><b>${mv.q?"검색 결과":(cur[0]==="rec"?"⭐ ":"")+esc(cur[1])+(mv.sub?` <span class="m-subn">› ${esc(mv.sub)}</span>`:"")}</b><i>▾ 바꾸기</i></button>`;
   let sh=$("m-catsheet"); if(!sh){ sh=document.createElement("div"); sh.id="m-catsheet"; sh.className="m-sheet hidden"; document.body.appendChild(sh);
-    sh.onclick=e=>{ const b=e.target.closest("[data-mg]"); if(b){ mv.grp=b.dataset.mg; mv.q=""; $("m-q").value=""; sh.classList.add("hidden"); rMobile(); window.scrollTo({top:$("m-chips").getBoundingClientRect().top+scrollY-10}); return; } if(e.target===sh || e.target.closest("[data-mclose]")) sh.classList.add("hidden"); }; }
-  sh.innerHTML=`<div class="m-sbox"><div class="m-shd"><b>카테고리 선택</b><button data-mclose="1">✕</button></div><div class="m-sgrid">${G.map(([k,l])=>`<button class="${k===mv.grp&&!mv.q?"on":""}" data-mg="${k}">${k==="rec"?"⭐ ":""}${esc(l)}</button>`).join("")}</div></div>`;
+    const pick=(g,sub)=>{ mv.grp=g; mv.sub=sub; mv.q=""; $("m-q").value=""; mv.sheetG=null; sh.classList.add("hidden"); rMobile(); window.scrollTo({top:$("m-chips").getBoundingClientRect().top+scrollY-70}); };
+    sh.onclick=e=>{
+      if(e.target.closest("[data-mback]")){ mv.sheetG=null; rMobile(); return; }
+      const sb=e.target.closest("[data-msub]"); if(sb){ pick(mv.sheetG, sb.dataset.msub||null); return; }
+      const b=e.target.closest("[data-mg]"); if(b){ const g=b.dataset.mg; if(g!=="rec" && g!=="*" && mSubs(g).length>1){ mv.sheetG=g; rMobile(); sh.querySelector(".m-sbox").scrollTop=0; return; } pick(g,null); return; }
+      if(e.target===sh || e.target.closest("[data-mclose]")){ mv.sheetG=null; sh.classList.add("hidden"); } }; }
+  if(mv.sheetG){ const SS=mSubs(mv.sheetG); const tot=new Set(SS.flatMap(x=>x.pns)).size;
+    sh.innerHTML=`<div class="m-sbox"><div class="m-shd"><button class="m-back" data-mback="1">‹</button><b>${esc(gLabel(mv.sheetG))}</b><button data-mclose="1">✕</button></div>
+      <div class="m-slist"><button data-msub="" class="${mv.grp===mv.sheetG&&!mv.sub?"on":""}"><span>전체</span><em>${tot}</em></button>${SS.map(x=>`<button data-msub="${esc(x.name)}" class="${mv.grp===mv.sheetG&&mv.sub===x.name?"on":""}"><span>${esc(x.name)}</span><em>${x.pns.length}</em></button>`).join("")}</div></div>`;
+  } else sh.innerHTML=`<div class="m-sbox"><div class="m-shd"><b>카테고리 선택</b><button data-mclose="1">✕</button></div><div class="m-sgrid">${G.map(([k,l])=>`<button class="${k===mv.grp&&!mv.q?"on":""}" data-mg="${k}">${k==="rec"?"⭐ ":""}${esc(l)}${k!=="rec"&&k!=="*"&&mSubs(k).length>1?`<small>›</small>`:""}</button>`).join("")}</div></div>`;
   // 부품 목록
   const inP=new Set(plan());
   const list=mList();
@@ -3277,11 +3292,11 @@ async function mCopy(){
 function setupMobile(){
   $("staff").remove(); $("mobile").classList.remove("hidden");
   $("m-years").onclick=e=>{ const b=e.target.closest("[data-my]"); if(!b) return; view.year=b.dataset.my; try{ localStorage.setItem("hd_year",view.year); }catch(_){ } rMobile(); };
-  $("m-model").onchange=e=>{ S.model=e.target.value; mv.grp="rec"; rMobile(); };
+  $("m-model").onchange=e=>{ S.model=e.target.value; mv.grp="rec"; mv.sub=null; rMobile(); };
   $("m-credit").addEventListener("input",e=>{ deal().credit=num(e.target.value); rMobile(); });
   $("m-disc").onchange=e=>{ deal().discOn=e.target.checked; rMobile(); };
   $("m-labor").onchange=e=>{ deal().laborOn=e.target.checked; rMobile(); };
-  $("m-chips").onclick=e=>{ if(e.target.closest("[data-mcat]")){ $("m-catsheet")?.classList.remove("hidden"); return; } const b=e.target.closest("[data-mg]"); if(!b) return; mv.grp=b.dataset.mg; mv.q=""; $("m-q").value=""; rMobile(); };
+  $("m-chips").onclick=e=>{ if(e.target.closest("[data-mcat]")){ $("m-catsheet")?.classList.remove("hidden"); return; } const b=e.target.closest("[data-mg]"); if(!b) return; mv.grp=b.dataset.mg; mv.sub=null; mv.q=""; $("m-q").value=""; rMobile(); };
   $("m-q").addEventListener("input",e=>{ mv.q=e.target.value; rMobile(); });
   $("m-list").onclick=e=>{ const mi=e.target.closest(".mi"); if(mi && !mi.classList.contains("none")){ const p=part(mi.closest("[data-mpn]").dataset.mpn); mZoom(partImg(p), p.ko||p.title||""); return; }
     const r=e.target.closest("[data-mpn]"); if(!r) return; const pn=r.dataset.mpn; const pl=plan();
