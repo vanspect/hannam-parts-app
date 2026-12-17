@@ -3452,7 +3452,7 @@ function rMobile(){
   const d=deal();
   if(document.activeElement!==$("m-credit")) $("m-credit").value = num(d.credit) ? num(d.credit).toLocaleString("ko-KR") : "";
   $("m-disc").checked=!!d.discOn;
-  $("m-disc-l").textContent=`신차 정품 할인 ${num(S.discRate)}%`; $("m-labor-l").textContent=`신차 공임 할인 ${num(S.laborPct??50)}%`;
+  $("m-disc-l").textContent=`신차 정품 할인 ${num(S.discRate)}%`;
   // 상단 차량 사진·이름
   { const mm=DATA.models.find(x=>x.id===S.model)||{}; const im=bikeImgOf(S.model); $("m-heroimg").style.backgroundImage=im?`url('${im}')`:"none"; $("m-en").textContent=mm.en||""; $("m-ko").textContent=mm.ko||""; }
   // 분류 칩
