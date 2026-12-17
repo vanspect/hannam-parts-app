@@ -3110,7 +3110,13 @@ function renderCust(){
 /* 이지클러치: 하나를 고르면 그 차종 '이지클러치' 칸의 구성품 전부 함께 담기 */
 /* 함께 묶이는 세트: 하나를 고르면 나머지도 자동 (뺄 때도 같이) */
 const BUNDLES=[["26800242","69203486"]];   // 투어링 쿨팬 + 포트 스플리터 하네스
-function bundleFor(pn){ const L=S.cats[pmid(S.model)]||baseSecs(S.model); const sec=L.find(x=>/^이지\s*클러치/.test(x.name||"") && x.pns.includes(pn)); if(sec) return sec.pns.filter(x=>x!==pn && part(x));
+function bundleFor(pn){ const L=S.cats[pmid(S.model)]||baseSecs(S.model); const sec=L.find(x=>/^이지\s*클러치/.test(x.name||"") && x.pns.includes(pn));
+  if(sec){
+    // 이지클러치 세트는 그 세부 카테고리 안에서 눌렀을 때만 묶음. 같은 부품을 다른 카테고리(정비·관리 등)에서 누르면 단품으로.
+    const raw = MODE==="staff" ? view.secName : S.pickCat;
+    const curSec = (raw && raw!=="*" && raw!=="__applied" && !String(raw).startsWith("grp:")) ? raw : null;
+    return curSec===sec.name ? sec.pns.filter(x=>x!==pn && part(x)) : [];
+  }
   const b=BUNDLES.find(B=>B.includes(pn)); return b ? b.filter(x=>x!==pn && part(x) && applicable(x,S.model)) : []; }
 /* 스트리트 글라이드 라인: 어떤 미러를 고르든 페어링 플러그 키트를 함께 (미러를 다 빼면 플러그도 뺌) */
 const PLUG="57300413";
