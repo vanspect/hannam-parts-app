@@ -671,6 +671,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
       <button class="btn sm" data-sub="sets">세트 구성</button>
       <button class="btn sm" data-sub="picks">고객 선택 목록</button>
       <button class="btn sm" data-sub="cats">카테고리 관리</button>
+      <button class="btn sm" data-sub="admin">관리자 계정</button>
       <span class="hint" style="margin-left:8px">엑셀에 있는 부품은 상담 탭 목록의 [수정]으로 고쳐요.</span>
     </div>
     <div class="mg" id="sub-parts">
@@ -725,6 +726,27 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
     <div class="hidden" id="sub-cats" style="overflow:auto;height:100%;padding:12px 14px">
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><input class="t" id="cm-q" placeholder="카테고리 이름 검색" style="max-width:280px"><span class="hint">차종 옆 ✕ = 그 차종에서만 빼기 · [삭제] = 모든 차종에서 지우기 (부품 자체는 지워지지 않아요)</span></div>
       <div id="cm-list"></div>
+    </div>
+    <div class="hidden" id="sub-admin" style="overflow:auto;height:100%;padding:16px 18px">
+      <div style="max-width:560px">
+        <h2 style="margin:0 0 4px">관리자 계정 만들기</h2>
+        <p class="hint" style="margin:0 0 16px">로그인한 계정은 모두 같은 관리자 권한(부품·가격 수정, 상담 저장)을 가져요. 비밀번호는 저장되지 않고, 아래에서 새 계정을 바로 만듭니다.</p>
+        <div id="ad-gate" class="hidden" style="background:#2a2420;border:1px solid var(--orange);border-radius:10px;padding:12px 14px;margin-bottom:14px;color:#ffcaa0">먼저 오른쪽 위 <b>🔒 관리자 로그인</b>으로 로그인한 뒤 계정을 만들 수 있어요.</div>
+        <div id="ad-form">
+          <label style="display:block;font-size:13px;color:#9aa;margin:0 0 4px">이메일</label>
+          <input class="t" id="ad-email" type="email" placeholder="예: staff2@khg.kr" autocomplete="off" style="margin-bottom:12px">
+          <label style="display:block;font-size:13px;color:#9aa;margin:0 0 4px">비밀번호 (6자 이상)</label>
+          <input class="t" id="ad-pw" type="password" autocomplete="new-password" style="margin-bottom:12px">
+          <label style="display:block;font-size:13px;color:#9aa;margin:0 0 4px">비밀번호 확인</label>
+          <input class="t" id="ad-pw2" type="password" autocomplete="new-password" style="margin-bottom:14px">
+          <button class="btn primary lg" id="ad-create" type="button">계정 만들기</button>
+          <div id="ad-msg" style="margin-top:12px;font-size:14px"></div>
+        </div>
+        <div style="margin-top:22px">
+          <div style="font-weight:700;margin-bottom:8px">만든 계정 목록</div>
+          <div id="ad-list" class="hint">불러오는 중…</div>
+        </div>
+      </div>
     </div>
     <div class="hidden" id="sub-picks" style="display:flex;flex-direction:column;min-height:0;height:100%">
       <div class="pk-top">
@@ -912,7 +934,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 (()=>{
   const SB_URL="https://blahksufgtdgitkmrfft.supabase.co", SB_KEY="sb_publishable_9YzPsSk-bexlQq2iHmK_fw_vxnmtQpj";
   const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true}});
-  window.SB = sb;
+  window.SB = sb; window.SB_URL = SB_URL; window.SB_KEY = SB_KEY;
   window.BLOB_BASE = SB_URL + "/storage/v1/object/public/assets/";
   const cache=new Map(), docL=new Map(), collL=new Map(), meta={fromCache:false};
   const clone = v => v==null ? v : JSON.parse(JSON.stringify(v));
@@ -2057,6 +2079,44 @@ function setupEdit(){ modelsToggle($("e-models"));
 
 /* ================= STAFF: 부품 관리 ================= */
 const mf = {pn:null, img:undefined};
+async function createAdmin(){
+  const email=$("ad-email").value.trim(), pw=$("ad-pw").value, pw2=$("ad-pw2").value, msg=$("ad-msg");
+  if(!window.SB||!SB.auth){ msg.style.color="#ff9a9a"; msg.textContent="서버 연결 후 사용할 수 있어요."; return; }
+  const {data:{session}}=await SB.auth.getSession();
+  msg.style.color="#ff9a9a";
+  if(!session){ msg.textContent="먼저 관리자 로그인을 해주세요."; return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent="이메일을 확인해 주세요."; return; }
+  if(pw.length<6){ msg.textContent="비밀번호는 6자 이상이어야 해요."; return; }
+  if(pw!==pw2){ msg.textContent="비밀번호 확인이 일치하지 않아요."; return; }
+  $("ad-create").disabled=true; msg.style.color="#9aa"; msg.textContent="만드는 중…";
+  try{
+    // 현재 로그인 세션을 건드리지 않도록 저장 안 하는 임시 클라이언트로 생성
+    const tmp=window.supabase.createClient(window.SB_URL, window.SB_KEY, {auth:{persistSession:false, autoRefreshToken:false}});
+    const {data,error}=await tmp.auth.signUp({email, password:pw});
+    if(error){ msg.style.color="#ff9a9a"; msg.textContent=/registered|already/i.test(error.message||"")?"이미 등록된 이메일이에요.":("만들지 못했어요: "+error.message); $("ad-create").disabled=false; return; }
+    if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){ msg.style.color="#ff9a9a"; msg.textContent="이미 등록된 이메일이에요."; $("ad-create").disabled=false; return; }
+    try{ await SB.from("docs").upsert({coll:"admins", id:docId(email), data:{email, created:Date.now(), by:session.user.email}, updated_at:new Date().toISOString()}); }catch(e){}
+    msg.style.color="#8ee6a0";
+    msg.textContent=data.session ? "✓ 계정이 만들어졌어요. 바로 로그인할 수 있어요." : "✓ 계정이 만들어졌어요. 이 이메일로 온 확인 메일의 링크를 눌러야 로그인돼요 (Supabase 이메일 인증이 켜져 있는 경우).";
+    $("ad-email").value=$("ad-pw").value=$("ad-pw2").value="";
+    rAdmin();
+  }catch(e){ msg.style.color="#ff9a9a"; msg.textContent="오류: "+(e.message||e); }
+  $("ad-create").disabled=false;
+}
+async function rAdmin(){
+  if(!window.SB||!SB.auth){ $("ad-list").innerHTML=`<span class="hint">서버 연결 후 사용할 수 있어요.</span>`; return; }
+  const {data:{session}}=await SB.auth.getSession();
+  $("ad-gate").classList.toggle("hidden", !!session);
+  $("ad-form").style.opacity=session?"1":".45"; $("ad-create").disabled=!session;
+  const L=$("ad-list"), me=session?.user?.email;
+  try{
+    const {data,error}=await SB.from("docs").select("id,data").eq("coll","admins");
+    if(error) throw error;
+    const rows=(data||[]).map(r=>r.data).filter(Boolean).sort((a,b)=>(a.created||0)-(b.created||0));
+    if(!rows.length){ L.innerHTML=`<span class="hint">아직 이 창에서 만든 계정이 없어요.${me?` (현재 로그인: ${esc(me)})`:""}</span>`; return; }
+    L.innerHTML=rows.map(r=>`<div style="padding:7px 10px;border:1px solid #333;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px"><span>${esc(r.email)}${r.email===me?' <span style="color:#8ee6a0">· 현재 로그인</span>':""}</span><span class="hint">${r.created?new Date(r.created).toLocaleDateString("ko-KR"):""}</span></div>`).join("");
+  }catch(e){ L.innerHTML=`<span class="hint">목록을 불러오지 못했어요.</span>`; }
+}
 function goManage(pn){ document.querySelector('[data-tab="manage"]').click(); document.querySelector('[data-sub="parts"]').click(); mfLoad(pn); }
 function mfModelsHTML(sel){
   const all = sel!==null && !sel.length; sel = sel||[];
@@ -2432,10 +2492,13 @@ function setupManage(){
     $("sub-sets").classList.toggle("hidden", b.dataset.sub!=="sets");
     $("sub-picks").classList.toggle("hidden", b.dataset.sub!=="picks");
     $("sub-cats").classList.toggle("hidden", b.dataset.sub!=="cats");
+    $("sub-admin").classList.toggle("hidden", b.dataset.sub!=="admin");
     if(b.dataset.sub==="cats") rCatMgr();
     if(b.dataset.sub==="sets") rSetList();
     if(b.dataset.sub==="picks") rPicks();
+    if(b.dataset.sub==="admin") rAdmin();
   });
+  $("ad-create").onclick=createAdmin;
   $("sf-q").oninput=sfSearch;
   $("sf-res").addEventListener("click",e=>{ const r=e.target.closest(".prow"); if(!r) return; if(!sf.items.includes(r.dataset.pn)) sf.items.push(r.dataset.pn); sfItems(); sfSearch(); });
   $("sf-items").addEventListener("click",e=>{ const r=e.target.closest("[data-i]"); const act=e.target.dataset.act; if(!r||!act) return; const i=+r.dataset.i; const a=sf.items;
