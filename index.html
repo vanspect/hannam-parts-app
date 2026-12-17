@@ -558,6 +558,13 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 #staff .sums .sr{font-size:13.5px;padding:4px 0}#staff .sums .fin b{font-size:28px;letter-spacing:-.02em}
 #staff input.t,#staff select{border-radius:10px}
 #staff .ptabs > button{background:#111113;font-size:14px;padding:12px}#staff .ptabs > button.on{background:linear-gradient(180deg,#1f1610,#151110)}
+/* 부품관리 상단 탭을 상담 화면의 큰 탭처럼 크게 */
+#staff .s-modes{gap:0;padding:0;align-items:stretch;flex-wrap:nowrap;overflow-x:auto;background:#151517}
+#staff .s-modes .lbl{display:flex;align-items:center;padding:0 14px;font-size:12px;flex:none;color:var(--muted)}
+#staff .s-modes [data-sub]{background:#111113;border:0;border-radius:0;border-bottom:3px solid transparent;color:#bbb;padding:15px 26px;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer;height:auto}
+#staff .s-modes [data-sub]:hover{color:#ddd;background:#17171a}
+#staff .s-modes [data-sub].on{color:var(--orange);border-bottom-color:var(--orange);background:linear-gradient(180deg,#1f1610,#151110)}
+#staff .s-modes .hint{margin-left:auto;align-self:center;padding:0 14px;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #staff #secs .btn.sm{border-radius:20px;padding:6px 13px;font-size:12.5px;background:#17171a}
 #staff #secs .btn.grp.on{box-shadow:0 3px 12px rgba(242,106,27,.3)}
 #staff .pcard{background:#141417;border:1px solid #26262b;border-radius:14px;transition:transform .15s,box-shadow .15s,border-color .15s;overflow:hidden}
