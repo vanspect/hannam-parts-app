@@ -715,8 +715,9 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
           <div class="secs yrbar"></div><select class="t" id="mmodel" style="max-width:200px"></select>
           <div class="ptwrap" id="ptWrap"><button class="btn sm" id="ptBtn" type="button">부품 분류 ▾</button><div class="ptpanel" id="ptPanel"></div></div>
           <button class="btn sm" id="mSelBtn" type="button">선택</button>
+          <button class="btn sm" id="mXls" type="button" title="지금 목록(분류·필터·검색 적용된)의 부품번호를 엑셀로 추출">📥 엑셀 추출</button>
           <div class="secs" id="mfilter" style="width:100%"><button class="btn sm on" data-mf="all">전체</button><button class="btn sm" data-mf="noimg">사진 없음</button><button class="btn sm" data-mf="custom">직접 추가</button><button class="btn sm" data-mf="nopos">위치 미지정</button><span class="mf-sep"></span><button class="btn sm todo" data-mf="todo">작업 필요 <b data-mfc="todo"></b></button><button class="btn sm" data-mf="noname">이름 없음 <b data-mfc="noname"></b></button><button class="btn sm" data-mf="noprice">가격 없음 <b data-mfc="noprice"></b></button><button class="btn sm" data-mf="nolabor">공임 미입력 <b data-mfc="nolabor"></b></button><button class="btn sm" data-mf="nomodel">차종 미지정 <b data-mfc="nomodel"></b></button></div>
-          <div class="secs hidden" id="mSelBar" style="width:100%"><b id="mSelN" style="color:#ff9b9b">0개 선택</b><button class="btn sm" id="mSelAll">전체 선택</button><button class="btn sm" id="mSelNone">선택 해제</button><span style="flex:1"></span><button class="btn sm danger" id="mSelDel" disabled>선택 삭제</button><button class="btn sm" id="mSelCancel">취소</button></div>
+          <div class="secs hidden" id="mSelBar" style="width:100%"><b id="mSelN" style="color:#ff9b9b">0개 선택</b><button class="btn sm" id="mSelAll">전체 선택</button><button class="btn sm" id="mSelNone">선택 해제</button><span style="flex:1"></span><button class="btn sm" id="mSelXls" disabled>선택 엑셀 추출</button><button class="btn sm danger" id="mSelDel" disabled>선택 삭제</button><button class="btn sm" id="mSelCancel">취소</button></div>
         </div>
         <div class="scroll" id="mlist"></div>
       </div>
@@ -2155,7 +2156,7 @@ function rManage(){ initCatPop();
 let mfFilter="all";
 /* ---------- 부품 관리: 선택 삭제 ---------- */
 let selMode=false; const selSet=new Set();
-function mSelUpd(){ const el=$("mSelN"); if(el) el.textContent=selSet.size+"개 선택"; const d=$("mSelDel"); if(d) d.disabled=!selSet.size; }
+function mSelUpd(){ const el=$("mSelN"); if(el) el.textContent=selSet.size+"개 선택"; const d=$("mSelDel"); if(d) d.disabled=!selSet.size; const x=$("mSelXls"); if(x) x.disabled=!selSet.size; }
 function selEnter(){ selMode=true; $("mlist").classList.add("selmode"); $("mSelBar").classList.remove("hidden"); $("mSelBtn").classList.add("on"); $("mSelBtn").textContent="선택 끝내기"; mSelUpd(); }
 function selExit(render){ selMode=false; selSet.clear(); const l=$("mlist"); if(l) l.classList.remove("selmode"); $("mSelBar")?.classList.add("hidden"); $("mSelBtn")?.classList.remove("on"); if($("mSelBtn")) $("mSelBtn").textContent="선택"; mSelUpd(); if(render) rManageList(); }
 async function mSelDelete(){
@@ -2466,6 +2467,8 @@ function setupManage(){
     const r=e.target.closest(".mrow"); if(!r) return; const pn=r.dataset.pn; if(S.custom[pn]){ editInline(false); mfLoad(pn); } else { openEdit(pn); editInline(true); }
     document.querySelectorAll("#mlist .mrow").forEach(x=>x.classList.toggle("sel", x===r)); });
   $("mSelBtn").onclick=()=> selMode ? selExit(true) : selEnter();
+  $("mXls").onclick=()=> exportManageXls(rManageList._pns||[], view.ptype?typeLabel(view.ptype):"전체");
+  $("mSelXls").onclick=()=> exportManageXls([...selSet], "선택");
   $("mSelCancel").onclick=()=> selExit(true);
   $("mSelNone").onclick=()=>{ selSet.clear(); mSelUpd(); rManageList(); };
   $("mSelAll").onclick=()=>{ (rManageList._pns||[]).forEach(pn=>selSet.add(pn)); mSelUpd(); rManageList(); };
@@ -2608,6 +2611,19 @@ function orderRows(){ const pr=priced(); const rows=[["품목코드","수량"]],
     const ex=rows.find(r=>String(r[0])===pn || String(r[0])===pn.replace(/^0+/,"")); const q=x.p._q||1;
     if(ex){ ex[1]+=q; return; } rows.push([/^[1-9]\d*$/.test(pn)?Number(pn):pn, q]); });
   return {rows, skip}; }
+async function exportManageXls(pns, label){
+  pns=(pns||[]).filter(pn=>part(pn)); if(!pns.length){ toast("추출할 부품이 없어요"); return; }
+  const dl = await claude.use("downloads").catch(()=>null);
+  if(!dl){ await say("이 화면에서는 파일 저장을 쓸 수 없어요."); return; }
+  const rows=[["품번","한글명","영문명","분류","판매가","공임시간"]];
+  pns.forEach(pn=>{ const p=part(pn); const code=String(dPn(p)||pn).trim();
+    rows.push([ /^[1-9]\d*$/.test(code)?Number(code):code, p.ko||p.title||"", p.title||p.xen||"", typeLabel(typeOf(p)), num(p.price)||0, p.hrs==null?"":Number(p.hrs) ]); });
+  const d=new Date(), pad=n=>String(n).padStart(2,"0");
+  const tag=(label||"부품목록").replace(/[\\/:*?"<>|\s]+/g,"");
+  const name=`부품번호_${tag}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.xls`;
+  try{ await dl.save({filename:name, data:new Blob([makeXls(rows)],{type:"application/vnd.ms-excel"})}); toast(`엑셀 추출 완료 · ${rows.length-1}개 부품`); }
+  catch(e){ if(e?.code!=="declined") await say("파일을 저장하지 못했어요."); }
+}
 async function saveOrderXls(){
   const {rows,skip}=orderRows(); if(rows.length<2){ toast("엑셀에 넣을 품번이 없어요"); return; }
   const dl = await claude.use("downloads").catch(()=>null);
