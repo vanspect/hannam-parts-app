@@ -593,7 +593,6 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
     <div class="m-card m-dealc">
       <div class="m-deal"><label>크레딧</label><input id="m-credit" inputmode="numeric" placeholder="0" data-money><span>원</span></div>
       <label class="m-sw"><span id="m-disc-l">신차 정품 할인</span><input type="checkbox" id="m-disc"><i></i></label>
-      <label class="m-sw"><span id="m-labor-l">신차 공임 할인</span><input type="checkbox" id="m-labor" checked><i></i></label>
     </div>
     <div class="m-search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="m-q" placeholder="품번·이름으로 찾기"></div>
     <div class="m-sec-h"><b>부품 고르기</b><small>카테고리를 눌러 바꿀 수 있어요</small></div>
@@ -1365,7 +1364,7 @@ function priced(){
   const sum = (k,f=()=>true) => items.filter(f).reduce((a,x)=>a+x[k],0);
   const tenths = Math.round(items.reduce((a,x)=>a+(x.p.hrs||0),0)*10);       // 0.1시간 단위
   const hrs = tenths/10;
-  const lpct = num(S.laborPct ?? 50), lOn = d.laborOn !== false;
+  const lpct = num(S.laborPct ?? 50), lOn = MODE==="mobile" ? true : d.laborOn !== false;   // 모바일은 신차 공임 할인 토글 없이 항상 적용
   const hrsPaid = lOn ? Math.round(tenths*(100-lpct)/100)/10 : hrs;          // 신차 공임 할인 후 시간(소수 첫째 자리 반올림)
   const hrsLabor = Math.round(hrsPaid*num(S.rate));
   const laborItems = sum("base", x=>x.lab);
@@ -3452,7 +3451,7 @@ function rMobile(){
   if(L.some(m=>m.id===S.model)) sel.value=S.model;
   const d=deal();
   if(document.activeElement!==$("m-credit")) $("m-credit").value = num(d.credit) ? num(d.credit).toLocaleString("ko-KR") : "";
-  $("m-disc").checked=!!d.discOn; $("m-labor").checked=d.laborOn!==false;
+  $("m-disc").checked=!!d.discOn;
   $("m-disc-l").textContent=`신차 정품 할인 ${num(S.discRate)}%`; $("m-labor-l").textContent=`신차 공임 할인 ${num(S.laborPct??50)}%`;
   // 상단 차량 사진·이름
   { const mm=DATA.models.find(x=>x.id===S.model)||{}; const im=bikeImgOf(S.model); $("m-heroimg").style.backgroundImage=im?`url('${im}')`:"none"; $("m-en").textContent=mm.en||""; $("m-ko").textContent=mm.ko||""; }
@@ -3520,7 +3519,6 @@ function setupMobile(){
   $("m-model").onchange=e=>{ S.model=e.target.value; mv.grp="rec"; mv.sub=null; rMobile(); };
   $("m-credit").addEventListener("input",e=>{ deal().credit=num(e.target.value); rMobile(); });
   $("m-disc").onchange=e=>{ deal().discOn=e.target.checked; rMobile(); };
-  $("m-labor").onchange=e=>{ deal().laborOn=e.target.checked; rMobile(); };
   $("m-chips").onclick=e=>{ if(e.target.closest("[data-mcat]")){ $("m-catsheet")?.classList.remove("hidden"); return; } const b=e.target.closest("[data-mg]"); if(!b) return; mv.grp=b.dataset.mg; mv.sub=null; mv.q=""; $("m-q").value=""; rMobile(); };
   $("m-q").addEventListener("input",e=>{ mv.q=e.target.value; rMobile(); });
   $("m-list").onclick=e=>{ const mi=e.target.closest(".mi"); if(mi && !mi.classList.contains("none")){ const p=part(mi.closest("[data-mpn]").dataset.mpn); mZoom(partImg(p), p.ko||p.title||""); return; }
