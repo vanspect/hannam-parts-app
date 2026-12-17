@@ -547,7 +547,9 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 #staff .tabs button{border-radius:9px;padding:7px 16px;font-size:13.5px;transition:background .15s,color .15s}#staff .tabs button:hover:not(.on){color:#fff;background:#222226}
 #staff .btn{background:#1b1b1f;border:1px solid #2d2d33;border-radius:10px;font-weight:700;transition:border-color .15s,background .15s,transform .1s}
 #staff .btn:hover{border-color:#55555c;background:#222227}#staff .btn:active{transform:scale(.97)}
-#staff .btn.primary{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 4px 14px rgba(242,106,27,.28)}#staff .btn.primary:hover{background:#ff7a2b}#staff .btn.on{background:rgba(242,106,27,.14);border-color:var(--orange);color:#ffb488}#staff .btn.cron{background:var(--crsoft);border-color:var(--cr);color:#9fd6ff}
+#staff .btn.primary{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 4px 14px rgba(242,106,27,.28)}#staff .btn.primary:hover{background:#ff7a2b}
+#staff #custOpen{background:#12b886;border-color:#12b886;color:#fff;font-size:15.5px;font-weight:800;padding:10px 20px;box-shadow:0 4px 16px rgba(18,184,134,.45)}#staff #custOpen:hover{background:#15ce98;border-color:#15ce98}
+.btn.lg{font-size:15px;padding:9px 18px;font-weight:800}#staff .btn.on{background:rgba(242,106,27,.14);border-color:var(--orange);color:#ffb488}#staff .btn.cron{background:var(--crsoft);border-color:var(--cr);color:#9fd6ff}
 #staff a.btn{color:#e6e6e6}
 #staff .side{background:#0e0e10;padding:14px 14px 18px;gap:12px}
 #staff .side .mini{border-radius:14px;overflow:hidden}
@@ -613,7 +615,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
         <button id="wipeCats"><b>차종 초기화</b><small>권장 옵션만 남기고 모든 차종의 나머지 카테고리·부품 연결을 비워요 (되돌리려면 백업 필요)</small></button>
       </div></div>
     <span class="hint" id="sync" title="서버 저장 상태">연결 중…</span>
-    <a class="btn" href="https://hannam-parts-app.vercel.app/#m" target="_blank" rel="noopener" style="text-decoration:none;margin-right:6px" title="휴대폰에서 이 주소를 열면 간편 견적 화면이 나와요">📱 모바일</a><a class="btn primary" id="custOpen" href="https://hannam-parts-app.vercel.app/#customer" target="_blank" rel="noopener" style="text-decoration:none" title="새 창으로 열어 오른쪽 모니터로 옮기고, 화면을 더블클릭하면 전체 화면">고객 화면</a>
+    <a class="btn" href="https://hannam-parts-app.vercel.app/#m" target="_blank" rel="noopener" style="text-decoration:none;margin-right:6px" title="휴대폰에서 이 주소를 열면 간편 견적 화면이 나와요">📱 모바일</a><a class="btn" id="custOpen" href="https://hannam-parts-app.vercel.app/#customer" target="_blank" rel="noopener" style="text-decoration:none" title="새 창으로 열어 오른쪽 모니터로 옮기고, 화면을 더블클릭하면 전체 화면">📺 고객 화면</a>
   </div>
 
   <!-- ========== 상담 탭 ========== -->
@@ -2707,8 +2709,8 @@ function rCatShow(){
     return;
   }
   if(view.sec===-2 && view.grp && !secGroups(secs).find(([g])=>g===view.grp)[1].length){ el.innerHTML=""; return; }
-  if(view.sec===-2 && view.grp){ bt.innerHTML=`<button class="btn sm primary" data-pick="grp:${view.grp}">📺 고객 화면에 띄우기</button>`; return; }
-  bt.innerHTML = s && !s.isSet && s.pns.length ? `<button class="btn sm primary" data-pick="${esc(s.name)}">📺 고객 화면에 띄우기</button>` : "";
+  if(view.sec===-2 && view.grp){ bt.innerHTML=`<button class="btn primary lg" data-pick="grp:${view.grp}">📺 고객 화면에 띄우기</button>`; return; }
+  bt.innerHTML = s && !s.isSet && s.pns.length ? `<button class="btn primary lg" data-pick="${esc(s.name)}">📺 고객 화면에 띄우기</button>` : "";
 }
 
 /* ================= STAFF: 차량 관리 ================= */
