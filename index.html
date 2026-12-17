@@ -3500,7 +3500,6 @@ function mCopyText(){
   const lines=[`[신차 옵션 요청]`, `${yearOf(m)}년식 ${m.ko||""}${m.en?` (${m.en})`:""}`, `크레딧: ${pr.credit?won(pr.credit):"없음"}`, ``];
   pr.items.forEach((x,i)=>lines.push(`${i+1}. ${dPn(x.p)||x.p.ko} / ${x.p._q}개 / ${won(x.lab?x.base:x.final)}${x.cred?` (크레딧 ${won(x.cred)} 사용)`:""}`));
   lines.push(``);
-  if(pr.labor) lines.push(`공임: ${won(pr.labor)}`);
   lines.push(`최종 금액: ${won(pr.total)}`);
   return lines.join("\n");
 }
