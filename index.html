@@ -3155,7 +3155,10 @@ function listFor(kind){ const out=[];
   allPKeys().forEach(pn=>{ const p=part(pn); if(!p || !applicable(pn,S.model)) return; const sb=subsOfP(p);
     if(kind==="seat2" && sb.includes("2인 시트")) out.push(pn);
     else if(kind==="mount" && sb.includes("동승자 발판") && isMountP(p)) out.push(pn);
-    else if(kind==="peg" && sb.includes("동승자 발판") && !isMountP(p) && !/hard\s*ware|하드웨어|insert|인서트/i.test((p.title||"")+" "+(p.ko||""))){ const ft=footType(p); if(!want || !ft || ft===want) out.push(pn); } });
+    else if(kind==="peg" && sb.includes("동승자 발판") && !isMountP(p) && !/hard\s*ware|하드웨어|insert|인서트/i.test((p.title||"")+" "+(p.ko||""))){ const ft=footType(p); if(!want || !ft || ft===want) out.push(pn); }
+    else { const NM=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||"");
+      if(kind==="hwpeg" && /하이웨이|highway/i.test(NM) && !isMountP(p)) out.push(pn);
+      else if(kind==="guard" && /엔진\s*가드|engine\s*guard/i.test(NM) && !/페그|peg|마운트|mount/i.test(NM)) out.push(pn); } });
   const sec=soloSec(); if(sec) sec.pns.forEach(pn=>{ const p=part(pn); if(!p||out.includes(pn)) return; const sb=subsOfP(p);
     if(kind==="seat2" && sb.includes("2인 시트")) out.push(pn); if(kind==="mount" && isMountP(p) && /peg|발판|풋/i.test((p.title||"")+(p.ko||""))) out.push(pn); });
   return out; }
@@ -3233,6 +3236,9 @@ function guideFor(pn){ const G=grp(S.model), en=G.map(mEn);
   /* 투어링 로워 페어링: 엔진가드 필요 + 로드 글라이드 계열은 페어링 서포트도 (공식 장착 조건) */
   if(isLowerFairing(p)) return {trigger:pn, name:"로워 페어링 세트", optional:true, memo:"로워 페어링 장착 시 엔진가드 필요 · 로드 글라이드는 페어링 서포트도 필요",
     steps:[{type:"opts",label:"엔진가드 선택",pns:["49000284","49000285"]},{type:"opts",label:"페어링 서포트 선택 (로드 글라이드)",pns:["47201045","47201044"]}]};
+  /* 하이웨이 페그 마운트: 하이웨이 페그 선택 + 엔진가드 선택 (하이웨이 페그는 엔진가드에 장착) */
+  if(isHwMount(p)) return {trigger:pn, name:"하이웨이 페그 세트", optional:true, memo:"하이웨이 페그는 엔진가드에 장착돼요 · 페그와 엔진가드를 함께 고르세요",
+    steps:[{type:"list",kind:"hwpeg",multi:true,label:"하이웨이 페그 선택"},{type:"list",kind:"guard",label:"엔진가드 선택 (하이웨이 페그 장착에 필요)"}]};
   const role = isUpright(p) ? "upright" : dockOpts().some(o=>o.pn===pn) ? "dock" : padsFor().includes(pn) ? "pad" : null;
   if(!role) return null;
   const st=[{type:"upright",label:"시시바 업라이트 선택"},{type:"dock",label:"도킹 하드웨어 선택"},{type:"pad",label:"등받이 패드 선택"}].filter(x=>x.type!==role);
@@ -3243,6 +3249,7 @@ function dockOpts(){ const opts=[]; const seen=new Set();
   return opts; }
 function uprightsFor(){ return allPKeys().filter(pn=>{ const p=part(pn); return p && isUpright(p) && applicable(pn,S.model); }); }
 function isLowerFairing(p){ const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||""); return /fairing lower|lower fairing|lwr fair|로워 ?페어링/i.test(t) && !/support|서포트|guard|가드|speaker|스피커|vent|벤트|cap|캡|door|도어|glove|글러브|bag|백|bracket|브래킷/i.test(t); }
+function isHwMount(p){ const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||""); return /하이웨이|highway/i.test(t) && /mount|support|마운트|서포트/i.test(t); }
 function isUpright(p){ const t=(p.title||"")+" "+(p.xen||"")+" "+(p.ko||""); return p.sub==="시시바" && !/\bbags?\b|\bracks?\b|백팩|가방|러기지/i.test(t); }
 /* 이 차종에 맞는 동승자 등받이 패드 목록 */
 function padsFor(){ const out=[]; const seen=new Set();
