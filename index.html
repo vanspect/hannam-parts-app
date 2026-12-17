@@ -1834,7 +1834,7 @@ function setupStaff(){
       const auto = setsFor(S.model).find(st=>st.auto && st.items[0]===pn);
       if(auto) addSet(auto.id); addBundle(pn); plateSwap(pn);
       S.mode="overview"; rStaff(); push(); return; }
-    if(act==="rm"){ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(x=>baseOf(x)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; rStaff(); push(); return; }
+    if(act==="rm"){ const doRm=()=>{ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(x=>baseOf(x)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; rStaff(); push(); }; if(setRemoveAsk(pn, doRm)) return; doRm(); return; }
     if(act==="img"){ imgTarget=pn; $("partImgFile").click(); return; }
     if(act==="edit"){ openEdit(pn); return; }
     if(act==="cplus"||act==="cminus"){ const p=part(pn); const pl=plan();
@@ -1847,7 +1847,7 @@ function setupStaff(){
       if(r.dataset.na) return;
       const pl=plan();
       if(!pl.some(k=>baseOf(k)===pn) && credBlocked()) return;
-      if(pl.some(k=>baseOf(k)===pn)){ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(k=>baseOf(k)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
+      if(pl.some(k=>baseOf(k)===pn)){ const doRm=()=>{ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(k=>baseOf(k)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; rStaff(); push(); }; if(setRemoveAsk(pn, doRm)) return; doRm(); return; }
       else { const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); addBundle(pn); plateSwap(pn); }
       rStaff(); push(); return; }
     setFocus(pn);
@@ -3098,8 +3098,29 @@ function pickApply(pn){
   cpop.pn=null; $("cpop").classList.add("hidden"); renderCust(); push();
 }
 function pickRemove(pn){
+  if(setRemoveAsk(pn, ()=>pickRemoveDo(pn))) return;
+  pickRemoveDo(pn);
+}
+function pickRemoveDo(pn){
   if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; delete setOf()[pn];
   renderCust(); push();
+}
+/* 세트에 속한 부품을 뺄 때: 하나만 뺄지 세트 전체를 뺄지 물어보기 */
+let _rmCtx=null;
+function setRemoveAsk(pn, oneFn){
+  const sn=setOf()[pn]; if(!sn) return false;
+  const sibs=plan().filter(k=>baseOf(k)!==pn && setOf()[baseOf(k)]===sn);
+  if(!sibs.length) return false;
+  _rmCtx={sn, one:oneFn}; const nm=esc(part(pn)?.ko||part(pn)?.title||pn);
+  gBox(`<b>${nm}</b><p style="color:#ffb488;margin-top:.6vh">⚑ "${esc(sn)}" 세트에 묶인 부품이에요</p><p>어떻게 뺄까요?</p>
+    <div class="cp-acts"><button class="cp-no" data-rmone="1">이 부품만 빼기</button><button class="cp-yes" data-rmset="1">세트 전체 빼기 (${sibs.length+1}개)</button></div>`);
+  return true;
+}
+function setRemoveAll(sn){ gClose(); if(!sn) return;
+  const pl=plan(); const rm=new Set(pl.filter(k=>setOf()[baseOf(k)]===sn));
+  rm.forEach(k=>{ const b=baseOf(k); delete setOf()[k]; delete setOf()[b]; if(deal().cf) delete deal().cf[b]; if(S.pq?.[S.model]) delete S.pq[S.model][k]; });
+  S.plans[S.model]=pl.filter(k=>!rm.has(k));
+  gRR(); push();
 }
 /* ---------- 가이드 세트 (의존 자동화): 고르면 필요한 것 묶기 ---------- */
 function guides(){ return (DATA.guides||[]).concat(Object.values(S.guides||{})); }
@@ -3200,6 +3221,8 @@ function gPick(pn){ const {g}=gflow; if(part(pn)&&!plan().includes(pn)){ plan().
 function gSkip(){ gflow.step++; gRun(); }
 function bindGPop(p){ p.addEventListener("click",e=>{
   const gc=e.target.closest("[data-g]"); if(gc){ gc.dataset.g==="set" ? gSet() : gOnly(); return; }
+  const ro=e.target.closest("[data-rmone]"); if(ro){ gClose(); const f=_rmCtx&&_rmCtx.one; _rmCtx=null; if(f) f(); else gRR(); return; }
+  const rs=e.target.closest("[data-rmset]"); if(rs){ const sn=_rmCtx&&_rmCtx.sn; _rmCtx=null; setRemoveAll(sn); return; }
   const gp=e.target.closest("[data-gpick]"); if(gp){ gPick(gp.dataset.gpick); return; }
   if(e.target.closest("[data-gskip]")){ gSkip(); return; }
   const go=e.target.closest("[data-gopt]"); if(go){ const {g}=gflow; (gflow.opts[+go.dataset.gopt]?.pns||[]).forEach(x=>{ if(part(x)&&!plan().includes(x)){ plan().push(x); setOf()[x]=g.name; } }); gflow.step++; push(); gRun(); return; }
