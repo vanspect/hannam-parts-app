@@ -1394,7 +1394,10 @@ function write(path, data){                 // 문서별로 한 번에 하나씩
   chains[path] = (chains[path]||Promise.resolve()).then(run);
   return chains[path];
 }
-const saveOver   = pn => write("over/"+docId(pn), S.over[pn] ? Object.assign({pn}, S.over[pn]) : null);
+/* 서버가 행 삭제(DELETE)를 막고 있어서 write(null)이 조용히 실패 → 예전 수정값이 서버에 남아 되돌아오던 문제.
+   오버라이드는 삭제 대신 빈 문서로 덮어써서 '수정 없음' 상태가 확실히 저장되게 함 */
+const saveOver   = pn => write("over/"+docId(pn), Object.assign({pn}, S.over[pn]||{}));
+const hasEdit = pn => { const o=S.over[pn]; return !!(o && Object.keys(o).some(k=>k!=="pn")); };
 const saveCustom = pn => write("custom/"+docId(pn), S.custom[pn] ? Object.assign({}, S.custom[pn], {pn}) : null);
 const saveSet    = id => write("sets/"+docId(id), S.sets[id] || null);
 const savePos    = mk => (mk=pmid(mk), write("pos/"+docId(mk), {model:mk, map:S.pos[mk]||{}}));
@@ -1644,7 +1647,7 @@ function rowHTML(p, na){
   return `<div class="prow ${na?"na":""} ${S.mode==="focus"&&S.focus===p.pn?"viewing":""} ${inPlan?"inplan":""}" data-pn="${esc(p.pn)}" ${na?'data-na="1"':""}>
     <div class="pth ${img?"":"none"}" data-act="img" style="${img?`background-image:url('${img}')`:""}" title="클릭: 사진 등록/변경 · 마우스 올리고 Ctrl+V: 붙여넣기">${img?"":"사진<br>없음"}</div>
     <div style="min-width:0">
-      <div class="pn-ko">${esc(p.ko||p.title||p.xen)}${!mine&&S.over[p.pn]?`<span class="edited">수정됨</span>`:""}</div>
+      <div class="pn-ko">${esc(p.ko||p.title||p.xen)}${!mine&&hasEdit(p.pn)?`<span class="edited">수정됨</span>`:""}</div>
       <div class="pn-sub"><span style="font-family:Consolas,monospace">${esc(dPn(p))}</span>
         ${na?`<span class="tag na">이 차종 적용 불가</span>`:""}
         ${mine?`<span class="tag mine">직접 추가</span>`:""}
@@ -1673,7 +1676,7 @@ function cardHTML(p, na){
       <div class="tg">${p.req?`<span class="tag req">필수</span>`:""}<span class="tag ${kind}">${kLabel(kind)}</span>${mine?`<span class="tag mine">직접 추가</span>`:""}${na?`<span class="tag na">적용 불가</span>`:""}</div>
       <button class="cam ${img?"":"always"}" data-act="img" title="사진 등록/변경 · 마우스 올리고 Ctrl+V: 붙여넣기">📷</button></div>
     <div class="cb">
-      <div class="nm" title="${esc(p.ko||p.title||p.xen)}">${esc(p.ko||p.title||p.xen)}${!mine&&S.over[p.pn]?` <span class="edited">수정됨</span>`:""}</div>
+      <div class="nm" title="${esc(p.ko||p.title||p.xen)}">${esc(p.ko||p.title||p.xen)}${!mine&&hasEdit(p.pn)?` <span class="edited">수정됨</span>`:""}</div>
       <div class="pnn">${esc(dPn(p))}</div>
       ${p.memo?`<div class="memo" title="${esc(p.memo)}">${esc(p.memo)}</div>`:""}
       <div class="cf"><div><div class="pr">${num(p.price)||p.free?won(lineTotal(p)):"-"}</div><div class="lb">${hrs?`공임 ${hrs}h`:"&nbsp;"}</div></div>
@@ -2250,7 +2253,7 @@ function rManageList(){
     const img=partImg(p); const mine=!!S.custom[p.pn]; const ms=partModels(p.pn); const k=kindOf(p);
     return `<div class="mrow ${mf.pn===p.pn?"editing":""} ${selSet.has(p.pn)?"picked":""}" data-pn="${esc(p.pn)}" style="cursor:pointer">
       <div class="pth ${img?"":"none"}" style="${img?`background-image:url('${img}')`:""}">${img?"":"사진<br>없음"}</div>
-      <div style="min-width:0"><div class="pn-ko">${esc(p.ko||p.title)}${!mine&&S.over[p.pn]?`<span class="edited">수정됨</span>`:""}</div>
+      <div style="min-width:0"><div class="pn-ko">${esc(p.ko||p.title)}${!mine&&hasEdit(p.pn)?`<span class="edited">수정됨</span>`:""}</div>
         <div class="pn-sub">${dPn(p)?`<span style="font-family:Consolas,monospace">${esc(dPn(p))}</span>`:""}${mine?`<span class="tag mine">직접 추가</span>`:""}<span class="tag ${k}">${kLabel(k)}</span>${k!=="labor"?`<span class="tag ptype">${typeLabel(typeOf(p))}</span>`:""}${p.hrs?`<span>공임 ${p.hrs}h</span>`:""}${baseQty(p)>1?`<span>수량 ${baseQty(p)}개</span>`:""}${dcOf(p)?`<span class="tag dc">${dcOf(p)}% 할인</span>`:""}${missName(p)?`<span class="tag miss">이름 없음</span>`:""}${missPrice(p)?`<span class="tag miss">가격 없음</span>`:""}${missLabor(p)?`<span class="tag miss">공임 미입력</span>`:""}${missModel(p)?`<span class="tag miss">차종 미지정</span>`:""}</div>
         <div class="pn-sub">${missModel(p)?`<span style="color:#ff9b9b">적용 차종을 지정해 주세요</span>`:mine&&p.allModels?"전체 차종":ms.length?esc(ms.slice(0,3).join(", "))+(ms.length>3?` 외 ${ms.length-3}`:""):"적용 차종 없음"}</div></div>
       <div class="pr-r"><b>${num(p.price)||p.free?won(lineTotal(p)):"-"}</b>${qtyNote(p)}<button class="btn sm" data-act="edit">수정</button></div>
