@@ -512,7 +512,8 @@ body>#cpop{z-index:300}
 #mobile .m-search input{flex:1;border:none;outline:none;background:none;font-size:16px;color:#111;font-family:inherit}
 #mobile .m-sec-h{margin:0 2px 10px}#mobile .m-sec-h b{display:block;font-size:24px;font-weight:900;letter-spacing:-.02em}#mobile .m-sec-h small{color:#8a8a90;font-size:13.5px}
 #mobile .m-chips{display:block;overflow:visible;margin-bottom:14px;padding:0}
-#mobile .m-catbtn{border:none;background:#151518;border-radius:16px;padding:14px 16px}#mobile .m-catbtn b{font-size:18px}
+#mobile .m-catbtn{border:1.5px solid #fff;background:#151518;border-radius:16px;padding:14px 16px}#mobile .m-catbtn b{font-size:18px}
+#mobile .m-nocred{display:flex;align-items:center;gap:8px;margin-top:12px;color:#cfccc5;font-size:15px}#mobile .m-nocred input{width:20px;height:20px;flex:none}
 #mobile .m-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 #mobile .m-grid .m-row{flex-direction:column;align-items:stretch;gap:0;padding:0;border:none;background:#151518;border-radius:16px;overflow:hidden}
 #mobile .m-grid .m-row.on{background:#22170f;box-shadow:inset 0 0 0 2px #f36f21}
@@ -592,10 +593,10 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
   <div class="m-wrap">
     <div class="m-card m-dealc">
       <div class="m-deal"><label>크레딧</label><input id="m-credit" inputmode="numeric" placeholder="0" data-money><span>원</span></div>
+      <label class="m-nocred"><input type="checkbox" id="m-nocred"><span>크레딧 미적용</span></label>
       <label class="m-sw"><span id="m-disc-l">신차 정품 할인</span><input type="checkbox" id="m-disc"><i></i></label>
     </div>
     <div class="m-search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="m-q" placeholder="품번·이름으로 찾기"></div>
-    <div class="m-sec-h"><b>부품 고르기</b><small>카테고리를 눌러 바꿀 수 있어요</small></div>
     <div class="m-chips" id="m-chips"></div>
     <div id="m-list" class="m-grid"></div>
     <div class="m-cartbox" id="m-cartbox">
@@ -1635,6 +1636,10 @@ function credBlocked(){   // 크레딧 입력 또는 '크레딧 미적용' 체�
   if(!(S.cname||"").trim()){ toast("고객 성함을 먼저 입력하세요"); const n=$("cname"); n.focus(); const lb=n.closest(".dl"); lb.classList.remove("flash"); void lb.offsetWidth; lb.classList.add("flash"); return true; }
   const d=deal(); if(num(d.credit)>0 || d.noCred) return false;
   toast("크레딧을 먼저 입력하거나 [크레딧 미적용]을 체크하세요"); const c=$("credit"); c.focus(); const box=c.closest(".deal"); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); return true; }
+function credBlockedM(){   // 모바일: 크레딧 입력 또는 '크레딧 미적용' 체크 전에는 부품을 못 담음
+  const d=deal(); if(num(d.credit)>0 || d.noCred) return false;
+  toast("크레딧을 먼저 입력하거나 [크레딧 미적용]을 체크하세요");
+  const box=$("m-credit")?.closest(".m-dealc"); if(box){ box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); } $("m-credit")?.focus(); return true; }
 function addSet(id){
   const st=S.sets[id]; if(!st) return 0; const pl=plan(); let n=0;
   st.items.forEach(pn=>{ const p=part(pn); if(!p) return;
@@ -3451,6 +3456,7 @@ function rMobile(){
   if(L.some(m=>m.id===S.model)) sel.value=S.model;
   const d=deal();
   if(document.activeElement!==$("m-credit")) $("m-credit").value = num(d.credit) ? num(d.credit).toLocaleString("ko-KR") : "";
+  $("m-nocred").checked=!!d.noCred; $("m-credit").disabled=!!d.noCred;
   $("m-disc").checked=!!d.discOn;
   $("m-disc-l").textContent=`신차 정품 할인 ${num(S.discRate)}%`;
   // 상단 차량 사진·이름
@@ -3516,14 +3522,15 @@ function setupMobile(){
   Object.values(S.deal||{}).forEach(d=>{ d.discOn=false; d.laborOn=false; });
   $("m-years").onclick=e=>{ const b=e.target.closest("[data-my]"); if(!b) return; view.year=b.dataset.my; try{ localStorage.setItem("hd_year",view.year); }catch(_){ } rMobile(); };
   $("m-model").onchange=e=>{ S.model=e.target.value; mv.grp="rec"; mv.sub=null; rMobile(); };
-  $("m-credit").addEventListener("input",e=>{ deal().credit=num(e.target.value); rMobile(); });
+  $("m-credit").addEventListener("input",e=>{ const d=deal(); d.credit=num(e.target.value); if(d.credit>0 && d.noCred){ d.noCred=false; } rMobile(); });
+  $("m-nocred").onchange=e=>{ const d=deal(); d.noCred=e.target.checked; if(d.noCred){ d.credit=0; d.cf={}; $("m-credit").value=""; } $("m-credit").disabled=d.noCred; rMobile(); push(); };
   $("m-disc").onchange=e=>{ deal().discOn=e.target.checked; rMobile(); };
   $("m-chips").onclick=e=>{ if(e.target.closest("[data-mcat]")){ $("m-catsheet")?.classList.remove("hidden"); return; } const b=e.target.closest("[data-mg]"); if(!b) return; mv.grp=b.dataset.mg; mv.sub=null; mv.q=""; $("m-q").value=""; rMobile(); };
   $("m-q").addEventListener("input",e=>{ mv.q=e.target.value; rMobile(); });
   $("m-list").onclick=e=>{ const mi=e.target.closest(".mi"); if(mi && !mi.classList.contains("none")){ const p=part(mi.closest("[data-mpn]").dataset.mpn); mZoom(partImg(p), p.ko||p.title||""); return; }
     const r=e.target.closest("[data-mpn]"); if(!r) return; const pn=r.dataset.mpn; const pl=plan();
     if(pl.includes(pn)){ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; }
-    else { const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); const st=setsFor(S.model).find(x=>x.auto&&x.items[0]===pn); if(st) addSet(st.id); const nb=addBundle(pn); plateSwap(pn); toast(nb?`담았어요 · 세트 구성품 ${nb}개 함께`:"담았어요"); }
+    else { if(credBlockedM()) return; const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); const st=setsFor(S.model).find(x=>x.auto&&x.items[0]===pn); if(st) addSet(st.id); const nb=addBundle(pn); plateSwap(pn); toast(nb?`담았어요 · 세트 구성품 ${nb}개 함께`:"담았어요"); }
     rMobile(); };
   $("m-cart").onclick=e=>{ const r=e.target.closest("[data-mpn]"), a=e.target.closest("[data-ma]")?.dataset.ma; if(!r||!a) return; const pn=r.dataset.mpn, p=part(pn);
     if(a==="rm"){ if(needReqAsk(pn)) return; S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
