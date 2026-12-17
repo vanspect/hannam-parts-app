@@ -2103,6 +2103,9 @@ async function mfSave(){
   S.custom[pn] = {pn, ko:g("mf-ko"), xen:g("mf-en"), title:g("mf-en"), price:num(g("mf-price")), free: priceIn(g("mf-price"))===0,
     hrs:$("mf-nohrs").checked?null:(g("mf-hrs")===""?null:parseFloat(g("mf-hrs"))), qty:Math.max(1,parseInt(g("mf-qty"))||1), dc:dcOf({dc:g("mf-dc")}), noDisc:$("mf-nodisc").checked, kind:$("mf-kind").value, type:$("mf-ptype").value, cat:g("mf-cat"),
     models, noModel, allModels: allOn, points:g("mf-pts").split("\n").map(x=>x.trim()).filter(Boolean), need:g("mf-need"), memo:g("mf-memo"), imgId};
+  // 부품관리 저장은 이 부품의 전체 값을 정하므로, 예전 상담탭 수정(S.over)이 덮어써서 '저장 안 됨'처럼 보이지 않도록 충돌 키를 정리 (세부분류·품번표시는 유지)
+  if(S.over[pn]){ const o=S.over[pn], keep={}; ["sub","subg","subs","pnShow"].forEach(k=>{ if(k in o) keep[k]=o[k]; });
+    if(Object.keys(keep).length) S.over[pn]=keep; else delete S.over[pn]; saveOver(pn); }
   saveCustom(pn); push();
   const nm = part(pn)?.ko || pn;
   mfLoad(null);   // 저장하면 바로 비워서 다음 부품 입력
