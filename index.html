@@ -678,6 +678,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
       <button class="btn sm" data-sub="sets">세트 구성</button>
       <button class="btn sm" data-sub="picks">고객 선택 목록</button>
       <button class="btn sm" data-sub="cats">카테고리 관리</button>
+      <button class="btn sm" data-sub="subcat">세부 카테고리</button>
       <button class="btn sm" data-sub="admin">관리자 계정</button>
       <span class="hint" style="margin-left:8px">엑셀에 있는 부품은 상담 탭 목록의 [수정]으로 고쳐요.</span>
     </div>
@@ -733,6 +734,10 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
     <div class="hidden" id="sub-cats" style="overflow:auto;height:100%;padding:12px 14px">
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><input class="t" id="cm-q" placeholder="카테고리 이름 검색" style="max-width:280px"><span class="hint">차종 옆 ✕ = 그 차종에서만 빼기 · [삭제] = 모든 차종에서 지우기 (부품 자체는 지워지지 않아요)</span></div>
       <div id="cm-list"></div>
+    </div>
+    <div class="hidden" id="sub-subcat" style="overflow:auto;height:100%;padding:12px 14px">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><input class="t" id="sc-q" placeholder="세부 카테고리 이름 검색" style="max-width:280px"><span class="hint">세부 카테고리 = 큰 분류 안에서 부품을 다시 묶는 줄 (예: 핸들바·컨트롤 › 일반그립 / 열선그립). 이름을 바꾸면 그 세부 분류를 쓰는 모든 부품에 적용돼요.</span></div>
+      <div id="sc-list"></div>
     </div>
     <div class="hidden" id="sub-admin" style="overflow:auto;height:100%;padding:16px 18px">
       <div style="max-width:560px">
@@ -2472,6 +2477,36 @@ function setupCatMgr(){
     }
   });
 }
+/* ---------- 세부 카테고리 관리 (이름 바꾸기 · 삭제) ---------- */
+function subIndex(){ const map=new Map();
+  allPKeys().forEach(pn=>{ const p=part(pn); if(!p || isDel(pn)) return; const g=p.subg||typeOf(p);
+    subsOfP(p).forEach(name=>{ if(!name) return; const k=g+"\u0000"+name; if(!map.has(k)) map.set(k,{group:g,name,pns:[]}); map.get(k).pns.push(pn); }); });
+  const ord=g=>g==="rec"?-1:PT_ORDER.indexOf(g);
+  return [...map.values()].sort((a,b)=> ord(a.group)-ord(b.group) || a.name.localeCompare(b.name,"ko")); }
+function subSetFor(pn, oldName, newName){ const p=part(pn); const cur=subsOfP(p); if(!cur.includes(oldName)) return;
+  const ns = newName ? [...new Set(cur.map(x=>x===oldName?newName:x))] : cur.filter(x=>x!==oldName);
+  const g = p.subg||typeOf(p);
+  if(S.custom[pn]){ const c=S.custom[pn]; c.subs=ns; c.sub=ns[0]||""; c.subg=ns.length?g:(c.subg||g); saveCustom(pn); }
+  else { const o=(S.over[pn] ||= {}); o.subs=ns; o.sub=ns[0]||""; o.subg=ns.length?g:(o.subg||g); saveOver(pn); } }
+function rSubcat(){ const q=($("sc-q").value||"").trim().toLowerCase();
+  const L=subIndex().filter(e=>!q||e.name.toLowerCase().includes(q));
+  let html="", lastG=null;
+  L.forEach(e=>{ if(e.group!==lastG){ lastG=e.group; html+=`<div style="margin:14px 0 6px;font-weight:800;color:#ffb488">${esc(gLabel(e.group))}</div>`; }
+    html+=`<div class="cmrow" data-sc="${esc(e.name)}" data-scg="${esc(e.group)}" style="grid-template-columns:1fr auto">
+      <div><b>${esc(e.name)}</b><span class="n">부품 ${e.pns.length}개</span></div>
+      <div style="display:flex;gap:4px"><button class="btn sm" data-scact="ren">이름 바꾸기</button><button class="btn sm danger" data-scact="del">삭제</button></div></div>`; });
+  $("sc-list").innerHTML = html || `<div class="hint">세부 카테고리가 없어요. 부품 수정 창의 '세부 분류'에서 만들 수 있어요.</div>`;
+}
+function setupSubcat(){ $("sc-q").oninput=rSubcat;
+  $("sc-list").addEventListener("click",async e=>{
+    const row=e.target.closest("[data-sc]"); if(!row) return; const name=row.dataset.sc, group=row.dataset.scg;
+    const act=e.target.closest("[data-scact]")?.dataset.scact; if(!act) return;
+    const ent=subIndex().find(x=>x.name===name && x.group===group); if(!ent) return;
+    if(act==="ren"){ const nn=((await askText(`'${name}' 새 세부 카테고리 이름`, name))||"").trim(); if(!nn||nn===name) return;
+      ent.pns.forEach(pn=>subSetFor(pn, name, nn)); rSubcat(); rStaff(); push(); toast(`세부 카테고리 '${name}' → '${nn}' (${ent.pns.length}개 부품)`); }
+    if(act==="del"){ if(!(await ask(`'${name}' 세부 카테고리를 없앨까요?\n부품은 지워지지 않고 '${gLabel(group)}'로 올라가요. (${ent.pns.length}개 부품)`,"없애기"))) return;
+      ent.pns.forEach(pn=>subSetFor(pn, name, "")); rSubcat(); rStaff(); push(); toast("세부 카테고리를 없앴어요"); }
+  }); }
 function setupPtMenu(){
   const w=$("ptWrap"); let tm=null;
   const open=()=>{ clearTimeout(tm); rPtMenu(); w.classList.add("open"); }, close=()=>{ tm=setTimeout(()=>w.classList.remove("open"),180); };
@@ -2486,15 +2521,17 @@ function setupManage(){
   ["mf-ko","mf-en","mf-kind"].forEach(id=>$(id)?.addEventListener("input",()=>{ if($("mf-ptype").dataset.touched) return; const g=guessType({ko:$("mf-ko").value, title:$("mf-en")?.value, kind:$("mf-kind").value}); if(g) $("mf-ptype").value=g; }));
   $("mf-save-top").onclick=()=>$("mf-save").click(); $("e-save-top").onclick=()=>$("e-save").click(); $("e-del-top").onclick=()=>$("e-del").click();
   setupPtMenu();
-  setupPicks(); setupCatMgr();
+  setupPicks(); setupCatMgr(); setupSubcat();
   document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{
     document.querySelectorAll("[data-sub]").forEach(x=>x.classList.toggle("on",x===b));
     $("sub-parts").classList.toggle("hidden", b.dataset.sub!=="parts");
     $("sub-sets").classList.toggle("hidden", b.dataset.sub!=="sets");
     $("sub-picks").classList.toggle("hidden", b.dataset.sub!=="picks");
     $("sub-cats").classList.toggle("hidden", b.dataset.sub!=="cats");
+    $("sub-subcat").classList.toggle("hidden", b.dataset.sub!=="subcat");
     $("sub-admin").classList.toggle("hidden", b.dataset.sub!=="admin");
     if(b.dataset.sub==="cats") rCatMgr();
+    if(b.dataset.sub==="subcat") rSubcat();
     if(b.dataset.sub==="sets") rSetList();
     if(b.dataset.sub==="picks") rPicks();
     if(b.dataset.sub==="admin") rAdmin();
