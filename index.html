@@ -724,7 +724,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
           <div class="ptwrap" id="ptWrap"><button class="btn sm" id="ptBtn" type="button">부품 분류 ▾</button><div class="ptpanel" id="ptPanel"></div></div>
           <button class="btn sm" id="mSelBtn" type="button">선택</button>
           <button class="btn sm" id="mXls" type="button" title="지금 목록(분류·필터·검색 적용된)의 부품번호를 엑셀로 추출">📥 엑셀 추출</button>
-          <div class="secs" id="mfilter" style="width:100%"><button class="btn sm on" data-mf="all">전체</button><button class="btn sm" data-mf="noimg">사진 없음</button><button class="btn sm" data-mf="custom">직접 추가</button><button class="btn sm" data-mf="nopos">위치 미지정</button><span class="mf-sep"></span><button class="btn sm todo" data-mf="todo">작업 필요 <b data-mfc="todo"></b></button><button class="btn sm" data-mf="noname">이름 없음 <b data-mfc="noname"></b></button><button class="btn sm" data-mf="noprice">가격 없음 <b data-mfc="noprice"></b></button><button class="btn sm" data-mf="nolabor">공임 미입력 <b data-mfc="nolabor"></b></button><button class="btn sm" data-mf="nomodel">차종 미지정 <b data-mfc="nomodel"></b></button></div>
+          <div class="secs" id="mfilter" style="width:100%"><button class="btn sm on" data-mf="all">전체</button><button class="btn sm" data-mf="noimg">사진 없음</button><button class="btn sm" data-mf="custom">직접 추가</button><span class="mf-sep"></span><button class="btn sm todo" data-mf="todo">작업 필요 <b data-mfc="todo"></b></button><button class="btn sm" data-mf="noname">이름 없음 <b data-mfc="noname"></b></button><button class="btn sm" data-mf="noprice">가격 없음 <b data-mfc="noprice"></b></button><button class="btn sm" data-mf="nolabor">공임 미입력 <b data-mfc="nolabor"></b></button><button class="btn sm" data-mf="nomodel">차종 미지정 <b data-mfc="nomodel"></b></button></div>
           <div class="secs hidden" id="mSelBar" style="width:100%"><b id="mSelN" style="color:#ff9b9b">0개 선택</b><button class="btn sm" id="mSelAll">전체 선택</button><button class="btn sm" id="mSelNone">선택 해제</button><span style="flex:1"></span><button class="btn sm" id="mSelXls" disabled>선택 엑셀 추출</button><button class="btn sm danger" id="mSelDel" disabled>선택 삭제</button><button class="btn sm" id="mSelCancel">취소</button></div>
         </div>
         <div class="scroll" id="mlist"></div>
@@ -914,7 +914,6 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
   </div>
   <div class="mfoot">
     <button class="btn" id="e-reset">원래대로 (엑셀 값)</button>
-    <button class="btn" id="e-pos">장착 위치 지정</button>
     <button class="btn danger" id="e-del">부품 삭제</button>
     <div class="grow"></div>
     <button class="btn" id="e-cancel">취소</button>
@@ -1766,7 +1765,7 @@ function rPlan(){
         <div class="r1"><span class="qty"><button class="btn sm icon" data-act="qminus">−</button><b>${p._q}</b><button class="btn sm icon" data-act="qplus">＋</button></span>
           ${!x.lab && x.final!==x.base ? `<div class="finbox" data-act="editprice" title="눌러서 정가 수정"><s>${won(x.base)}</s><b>${won(x.final)}</b></div>` : ""}<input class="t pp" data-act="price" data-q="${p._q}" value="${x.base.toLocaleString("ko-KR")}" title="이 상담에서만 가격 조정 (수량 포함 정가)" style="${p._pp?"border-color:#8fd3a8;":""}${!x.lab && x.final!==x.base?"display:none":""}">
           <button class="btn sm" data-act="rm">빼기</button></div>
-        <div class="r2">${x.lab?"":`<button class="btn xs ${x.useCr?"cron":""}" data-act="credit">${x.useCr?"✓ 크레딧":"크레딧"}</button>`}<button class="btn xs" data-act="show">크게</button><button class="btn xs ${view.posTarget===p.pn?"on":""}" data-act="pos">위치${pos?" ✓":""}</button><button class="btn xs" data-act="up">▲</button><button class="btn xs" data-act="down">▼</button><button class="btn xs" data-act="edit">수정</button></div>
+        <div class="r2">${x.lab?"":`<button class="btn xs ${x.useCr?"cron":""}" data-act="credit">${x.useCr?"✓ 크레딧":"크레딧"}</button>`}<button class="btn xs" data-act="show">크게</button><button class="btn xs" data-act="up">▲</button><button class="btn xs" data-act="down">▼</button><button class="btn xs" data-act="edit">수정</button></div>
       </div>
     </div>`;
   }).join("");
@@ -1774,13 +1773,9 @@ function rPlan(){
   info.innerHTML = pr.credit ? `사용 ${won(pr.credit - pr.creditLeft)} · <b style="color:${pr.creditLeft?"#9fd6ff":"#8fd3a8"}">남은 ${won(pr.creditLeft)}</b>` : "";
 }
 function rMini(){
-  const box = $("mini"); const src = bikeImg(); const pm = posMap();
+  const box = $("mini"); const src = bikeImg();
   if(!src){ box.innerHTML = `<div class="mini empty" id="miniEmpty">이 차종 사진이 없어요 · 클릭하면 [차량 관리]로 이동</div>`; return; }
-  const dots = planParts().map((p,i)=>ptsOf(pm[p.pn]).map(pos=>`<div class="dot ${view.posTarget===p.pn?"sel":""}" style="left:${pos[0]}%;top:${pos[1]}%">${i+1}</div>`).join("")).join("")
-    + (view.posPts||[]).map(pos=>`<div class="dot sel" style="left:${pos[0]}%;top:${pos[1]}%">·</div>`).join("");
-  const nT = view.posTarget ? nPos(part(view.posTarget)) : 1;
-  box.innerHTML = `<div class="mini" id="miniBox"><img src="${src}">${dots}</div>
-    ${view.posTarget?`<div class="hint">"${esc(part(view.posTarget)?.ko)}" ${nT>1?`장착 위치 ${nT}곳 중 ${(view.posPts||[]).length+1}번째${(view.posPts||[]).length?" (후방)":" (전방)"}를`:"장착 위치를"} 사진에서 클릭하세요.</div>`:""}`;
+  box.innerHTML = `<div class="mini" id="miniBox"><img src="${src}"></div>`;
 }
 function rTotals(){
   const t = priced();
@@ -2061,7 +2056,6 @@ function setupEdit(){ modelsToggle($("e-models"));
   $("e-cats").addEventListener("click",e=>{ const pb=e.target.closest("[data-rmpool]"); if(pb){ const p=pmid(pb.dataset.rmpool); S.pool[p]=(S.pool[p]||[]).filter(x=>x!==ePn); saveCats(p); rEditCats(); rStaff(); toast("이 차종에서 뺐어요"); return; }
     const b=e.target.closest("[data-rmcat]"); if(!b) return; const mid=b.dataset.rmcat, name=b.dataset.cat; const L=catsEdit(mid); const c=L.find(x=>x.name===name); if(!c) return; c.pns=c.pns.filter(x=>x!==ePn); saveCats(mid); rEditCats(); rStaff(); toast("카테고리에서 뺐어요"); });
   $("e-pn").addEventListener("input",()=>{ const v=$("e-pn").value.trim(); const d=v&&ePn&&pnKey(v)!==pnKey(dPn(part(ePn)))?dupPart(v,ePn):null; $("e-pnWarn").textContent = d?`⚠ 이미 등록된(또는 개정 전·후) 품번: ${dPn(d)} ${d.ko||""}`:""; });
-  $("e-pos").onclick=()=>{ const pn=ePn; closeEdit(); posWizard(pn); };
   $("e-img").onclick=()=>$("e-imgFile").click(); $("e-imgUp").onclick=()=>$("e-imgFile").click();
   $("e-imgFile").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; eImgNew=await resizeImage(f); eShowImg(); };
   $("e-imgDel").onclick=()=>{ eImgNew=null; eShowImg(); };
