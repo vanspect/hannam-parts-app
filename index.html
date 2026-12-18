@@ -315,6 +315,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 .cp-needs label{display:flex;gap:1vh;align-items:center;padding:.5vh 0;cursor:pointer}
 .cp-needs label small{color:var(--muted);margin-left:auto}
 .f-need{font-size:1.9vh;color:#ffb488;background:rgba(242,106,27,.1);border-left:.5vh solid var(--orange);padding:1.2vh 1.6vh;border-radius:.6vh;margin-bottom:2.4vh;line-height:1.5}
+.c-item .cneed{display:block;color:#ffb488;font-size:1.5vh;font-weight:700;margin-top:.3vh;line-height:1.4}
 .f-price{font-size:6vh;font-weight:900}
 .f-price small{font-size:1.8vh;color:var(--muted);font-weight:500;margin-left:1vh}
 .f-deal{font-size:2.2vh;color:#ffb488;font-weight:700;margin-top:.6vh}
@@ -698,7 +699,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
           <div class="ff">
             <div class="full"><label>부품명 (한글) *</label><input class="t" id="mf-ko" placeholder="예: 반스앤하인즈 숏샷 머플러"></div>
             <div><label>영문명</label><input class="t" id="mf-en" placeholder="예: Vance & Hines Short Shots Staggered"></div>
-            <div><label>주의 안내 (고객 화면 주황 박스)</label><input class="t" id="mf-need"></div>
+            <div><label>주의 안내</label><input class="t" id="mf-need"></div>
             <div><label>품번 (중복 등록 불가)</label><input class="t" id="mf-pn" placeholder="없으면 비워두기"><div id="mf-pnWarn" style="font-size:11px;color:#ff8a8a;margin-top:3px"></div></div>
             <div><label>직원 메모 (고객 화면에 안 보임)</label><input class="t" id="mf-memo"></div>
             <div class="full"><label>고객 화면 설명 (품명 밑 작은 글씨 · 한 줄에 하나)</label><textarea class="t" id="mf-pts" rows="1" style="min-height:0;height:42px;resize:vertical"></textarea></div>
@@ -904,7 +905,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
     <div class="mf">
       <div class="full"><label>부품명 (한글)</label><input class="t" id="e-ko"></div>
       <div><label>영문명</label><input class="t" id="e-en"></div>
-      <div><label>주의 안내 (고객 화면 주황 박스, 예: 발판 별도 구매)</label><input class="t" id="e-need"></div>
+      <div><label>주의 안내</label><input class="t" id="e-need"></div>
       <div><label>품번 (중복 등록 불가)</label><input class="t" id="e-pn"><div id="e-pnWarn" style="font-size:11px;color:#ff8a8a;margin-top:3px"></div></div>
       <div><label>직원 메모 (고객 화면에 안 보임)</label><input class="t" id="e-memo"></div>
       <div class="full"><label>고객 화면 설명 (품명 밑 작은 글씨 · 한 줄에 하나)</label><textarea class="t" id="e-pts" rows="1" style="min-height:0;height:42px;resize:vertical"></textarea></div>
@@ -3181,13 +3182,13 @@ function renderCust(){
   const two = n>12; const PY=curPreYear();
   const bp = bikePrice();
   v.innerHTML = `<div class="c-main">
-    <div class="c-stage">${bike?`<div class="bw"><img src="${bike}">${ps.map((x,i)=>ptsOf(pm[x.p.pn]).map(pos=>`<div class="hs" style="left:${pos[0]}%;top:${pos[1]}%"><i>${i+1}</i></div>`).join("")).join("")}</div><div class="stage-label">* 번호는 장착 부위 안내용입니다</div>`:`<div class="nobike">${esc(m.en)}<br><span style="font-size:2vh;font-weight:500">${esc(m.ko)}</span></div>`}</div>
+    <div class="c-stage">${bike?`<div class="bw"><img src="${bike}"></div>`:`<div class="nobike">${esc(m.en)}<br><span style="font-size:2vh;font-weight:500">${esc(m.ko)}</span></div>`}</div>
     <div class="c-side">
       <h3>선택하신 액세서리 <span style="display:flex;align-items:center;gap:1.2vh"><small>${n} items</small><button class="c-done" data-show-applied style="font-size:1.7vh;padding:.9vh 1.8vh;margin:0">적용된 옵션 크게 보기 ▶</button></span></h3>
       <div class="c-list ${two?"two":""}" id="cList" style="${sz}">${ps.map((x,i)=>{const p=x.p; const img=partImg(p);
         const tags = (x.lab?`<span class="ctag c" style="background:rgba(255,255,255,.1);color:#ddd">공임</span>`:"") + (x.cred?`<span class="ctag c">크레딧</span>`:"") + (x.disc?`<span class="ctag d">${x.rPct}% 할인</span>`:"");
         const price = PY ? `<span style="font-size:1.5vh;color:#ffb488">${PY}년 입고예정</span>` : !x.base && !x.p.free ? `<span style="font-size:1.5vh;color:var(--muted)">가격 미정</span>` : x.final!==x.base ? `<s>${won(x.base)}</s><span class="${x.final===0?"zero":""}">${won(x.final)}</span>` : won(x.base);
-        return `<div class="c-item ${x.cred?"cr":""}" data-cfocus="${esc(p.pn)}" style="cursor:pointer"><div class="n" style="${img?`background-image:url('${img}')`:""}"><b>${i+1}</b></div><div class="t">${esc(p.ko||p.title)}${p._q>1?` <span class="cq">× ${p._q}</span>`:""}<small>${esc(csub(p))}</small>${tags?`<div>${tags}</div>`:""}</div><div class="pr">${price}</div></div>`;}).join("")}</div>
+        return `<div class="c-item ${x.cred?"cr":""}" data-cfocus="${esc(p.pn)}" style="cursor:pointer"><div class="n" style="${img?`background-image:url('${img}')`:""}"></div><div class="t">${esc(p.ko||p.title)}${p._q>1?` <span class="cq">× ${p._q}</span>`:""}<small>${esc(csub(p))}</small>${p.need?`<small class="cneed">⚑ ${esc(p.need)}</small>`:""}${tags?`<div>${tags}</div>`:""}</div><div class="pr">${price}</div></div>`;}).join("")}</div>
       <div class="c-total">
         ${PY?`<div class="r g"><span>${PY}년식 입고 예정</span><b style="color:#ffb488">가격 미정</b></div><div class="left">입고 후 가격 안내드립니다</div>`:`
         <div class="r"><span>정상소비자가</span><span>${won(pr.base)}</span></div>
