@@ -391,6 +391,8 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 .c-check{position:absolute;left:1vh;top:1vh;z-index:2;background:var(--orange);color:#fff;font-size:1.5vh;font-weight:900;padding:.4vh 1vh;border-radius:.8vh}
 .cpop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50}
 .cp-box{display:flex;flex-direction:column;gap:1.6vh;background:#1a1a1d;border:2px solid var(--orange);border-radius:2vh;padding:2.2vh;width:min(70vh,94vw);max-height:94vh;box-shadow:0 2vh 6vh rgba(0,0,0,.6)}
+.cp-back{align-self:flex-start;background:#26262a;border:1.5px solid #555;color:#cfccc5;font-size:1.8vh;font-weight:800;padding:.8vh 1.6vh;border-radius:1vh;cursor:pointer}
+.cp-back:hover{border-color:var(--orange);color:#ffb488}
 .cp-im{width:100%;height:48vh;flex:none;border-radius:1.2vh;background:#fff center/contain no-repeat}
 .cp-im.none{background:#2a2a2e;min-height:24vh}
 .cp-tx{display:flex;flex-direction:column;min-width:0}
@@ -407,7 +409,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 .gpad i{display:block;height:15vh;background:#fff center/contain no-repeat;border-radius:.8vh}
 .gpad .gn{font-size:1.7vh;font-weight:800;line-height:1.3}.gpad .gp{font-size:1.3vh;color:#999}.gpad .gw{font-size:1.8vh;font-weight:900;color:var(--orange)}
 body>#cpop{z-index:300}
-@media (max-width:700px){ .gpads{grid-template-columns:repeat(2,1fr)} .cp-box{width:94vw;padding:14px} .cp-tx b{font-size:18px} .cp-tx p{font-size:13px} .cp-acts button{font-size:15px;padding:10px 0} .gpad .gn{font-size:12px} .gpad .gp{font-size:10px} .gpad .gw{font-size:13px} .gpad i{height:90px} }
+@media (max-width:700px){ .gpads{grid-template-columns:repeat(2,1fr)} .cp-box{width:94vw;padding:14px} .cp-back{font-size:13px;padding:7px 12px} .cp-tx b{font-size:18px} .cp-tx p{font-size:13px} .cp-acts button{font-size:15px;padding:10px 0} .gpad .gn{font-size:12px} .gpad .gp{font-size:10px} .gpad .gw{font-size:13px} .gpad i{height:90px} }
 .sync-ok{color:var(--ok)!important}.sync-warn{color:#ffb488!important}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:80}
 .dlg .box{width:min(460px,92vw);background:#161618;border:1px solid #333338;border-radius:14px;padding:18px}
@@ -713,7 +715,6 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
                 <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">소프테일</div><input class="t" id="mf-hl-soft" inputmode="decimal" placeholder="기본"></div>
                 <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">투어링</div><input class="t" id="mf-hl-tour" inputmode="decimal" placeholder="기본"></div>
               </div></div>
-            <div class="full"><label>카테고리 (목록에서 묶이는 이름)</label><div class="catdd"><input class="t" id="mf-cat" autocomplete="off" placeholder="눌러서 고르거나 새 이름 입력"><span class="catarrow">▾</span><div id="catList" class="catpop hidden"></div></div></div>
             <div class="full"><label>적용 차종</label>
               <div class="models" id="mf-models"></div>
             </div>
@@ -921,7 +922,6 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
           <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">투어링</div><input class="t" id="e-hl-tour" inputmode="decimal" placeholder="기본"></div>
         </div></div>
       <div style="display:none"><label>사진 색상 다름 표시</label><select class="t" id="e-cmis"><option value="0">표시 안 함</option><option value="1">"사진은 다른 색상" 표시</option></select></div>
-      <div class="full"><label>카테고리 (목록에서 묶이는 이름)</label><div class="catdd"><input class="t" id="e-cat" autocomplete="off" placeholder="눌러서 고르거나 새 이름 입력"><span class="catarrow">▾</span><div id="e-catList" class="catpop hidden"></div></div></div>
       <div class="full"><label>적용 차종</label><div class="models" id="e-models"></div></div>
       <div class="full hidden"><label>카테고리 (차종별)</label>
         <div id="e-cats" class="ecats"></div>
@@ -1589,7 +1589,6 @@ function sections(){
     const cp = part(c.pn)||c;
     const g = (kindOf(c)==="labor") ? null : typeOf(cp);
     const names = (g!=null && cp.sub && (cp.subg||g)===g) ? ((cp.subs||[]).length ? cp.subs : [cp.sub])
-      : c.cat ? [c.cat]
       : g==null ? ["직접 추가"]
       : [gLabel(g)];
     names.forEach(name=>{
@@ -2003,8 +2002,7 @@ function openEdit(pn){
   $("e-qty").value=baseQty(p); $("e-dc").value=dcOf(p)||""; $("e-nodisc").checked=!!p.noDisc;
   $("e-kind").value=kindOf(p); $("e-cmis").value=p.cmis?"1":"0";
   $("e-pts").value=(p.points||[]).join("\n"); $("e-need").value=p.need||""; $("e-memo").value=p.memo||"";
-  { const cur=PRIMS().filter(m=>applicable(pn,m.id)).map(m=>m.id); $("e-models").innerHTML=mfModelsHTML(cur.length?cur:null); yCounts($("e-models"));
-    let c0=""; for(const m of PRIMS()){ const sc=(S.cats[pmid(m.id)]||baseSecs(pmid(m.id))).find(x=>x.name!==REC_NAME && x.pns.includes(pn)); if(sc){ c0=sc.name; break; } } $("e-cat").value=c0; $("e-cat").dataset.orig=c0; initCatPop(); }
+  { const cur=PRIMS().filter(m=>applicable(pn,m.id)).map(m=>m.id); $("e-models").innerHTML=mfModelsHTML(cur.length?cur:null); yCounts($("e-models")); }
   eShowImg(); $("e-catModel").innerHTML=""; rEditCats(); { const ms=$("e-catModel"); ms.value=pmid(S.model); if(!ms.value && ms.options.length) ms.selectedIndex=0; } rEditCatNames(); $("editModal").classList.remove("hidden"); $("e-ko").focus();
 }
 function rEditCats(){
@@ -2082,20 +2080,18 @@ async function saveEdit(){
   else if(eImgNew===null) imgId=undefined;
   if(imgId) o.imgId=imgId;
   if(Object.keys(o).length) S.over[pn]=o; else delete S.over[pn];
-  saveOver(pn); applyEditModels(pn, g("e-cat")); closeEdit(); rStaff(); push(); toast("저장됨");
+  saveOver(pn); applyEditModels(pn); closeEdit(); rStaff(); push(); toast("저장됨");
 }
-function applyEditModels(pn, cat){   // 적용 차종 체크 + 카테고리를 차종별 카테고리 목록에 반영
+function applyEditModels(pn){   // 적용 차종 체크 + 아직 어느 카테고리에도 없는 부품은 부품 분류 기본 칸에 넣어 노출 보장 (세부 카테고리는 별도 도구에서)
   const box=$("e-models"); if(!box||!box.querySelector("[data-m]")) return; const allOn=box.querySelector("[data-all]").checked;
   const want=new Set((allOn?PRIMS().map(m=>m.id):[...box.querySelectorAll("[data-m]:checked")].map(x=>x.dataset.m)).map(pmid));
   const have=new Set(PRIMS().filter(m=>applicable(pn,m.id)).map(m=>pmid(m.id)));
-  const catChanged = cat && cat!==($("e-cat").dataset.orig||"");
-  const fallback = cat || $("e-cat").dataset.orig || typeLabel(typeOf(part(pn)));
+  const fallback = typeLabel(typeOf(part(pn)));
   for(const m of new Set([...want,...have])){
     const L=catsEdit(m); let ch=false; const inSec=L.filter(x=>x.name!==REC_NAME && x.pns.includes(pn));
     if(!want.has(m)){ L.forEach(x=>{ const i=x.pns.indexOf(pn); if(i>=0){ x.pns.splice(i,1); ch=true; } }); const P=S.pool?.[m]; if(P&&P.includes(pn)){ S.pool[m]=P.filter(x=>x!==pn); ch=true; } }
-    else if(!inSec.length || (catChanged && !inSec.some(x=>x.name===cat))){
-      inSec.forEach(x=>{ const i=x.pns.indexOf(pn); if(i>=0) x.pns.splice(i,1); });
-      const name = inSec.length ? cat : fallback; let sc=L.find(x=>x.name===name); if(!sc){ sc={name, pns:[]}; L.push(sc); } sc.pns.push(pn); ch=true; }
+    else if(!inSec.length){
+      let sc=L.find(x=>x.name===fallback); if(!sc){ sc={name:fallback, pns:[]}; L.push(sc); } sc.pns.push(pn); ch=true; }
     if(ch) saveCats(m); }
 }
 function setupEdit(){ modelsToggle($("e-models"));
@@ -2198,7 +2194,7 @@ function mfLoad(pn){
   $("mf-pnWarn").innerHTML="";
   $("mf-qty").value=baseQty(c); $("mf-dc").value=dcOf(c)||""; $("mf-nodisc").checked=!!c?.noDisc;
   $("mf-kind").value=c?.kind||"oem"; $("mf-ptype").innerHTML=typeOpts(c ? (typeOf(part(c.pn)||c)||"small") : "small"); $("mf-ptype").dataset.touched = c&&c.type ? "1" : ""; $("mf-price").value=c&&num(c.price)?num(c.price).toLocaleString("ko-KR"):(c?.free?"0":"");
-  $("mf-hrs").value=c&&c.hrs?c.hrs:""; $("mf-nohrs").checked=(c?c.hrs===0:false); $("mf-hrs").disabled=$("mf-nohrs").checked; $("mf-cat").value=c?.cat||""; hlFill("mf", c?.hrsLine); mfSubFill(c);
+  $("mf-hrs").value=c&&c.hrs?c.hrs:""; $("mf-nohrs").checked=(c?c.hrs===0:false); $("mf-hrs").disabled=$("mf-nohrs").checked; hlFill("mf", c?.hrsLine); mfSubFill(c);
   $("mf-pts").value=(c?.points||[]).join("\n"); $("mf-need").value=c?.need||""; $("mf-memo").value=c?.memo||"";
   $("mf-models").innerHTML = mfModelsHTML(c ? (c.allModels ? [] : ((c.models||[]).length ? c.models : null)) : null); $("mf-models").dataset.sig="";
   $("mf-del").classList.toggle("hidden", !c);
@@ -2229,7 +2225,7 @@ async function mfSave(){
   const wasNew = !mf.pn;
   S.custom[pn] = {pn, ko:g("mf-ko"), xen:g("mf-en"), title:g("mf-en"), price:num(g("mf-price")), free: priceIn(g("mf-price"))===0,
     hrs:$("mf-nohrs").checked?0:(g("mf-hrs")===""?null:parseFloat(g("mf-hrs"))), hrsLine: hlRead("mf"), qty:Math.max(1,parseInt(g("mf-qty"))||1), dc:dcOf({dc:g("mf-dc")}), noDisc:$("mf-nodisc").checked,
-    ...(()=>{ let sb=$("mf-subcat").value; if(sb==="__new") sb=g("mf-subcatNew").trim(); return {sub:sb, subg:sb?$("mf-ptype").value:"", subs:sb?[sb]:[]}; })(), kind:$("mf-kind").value, type:$("mf-ptype").value, cat:g("mf-cat"),
+    ...(()=>{ let sb=$("mf-subcat").value; if(sb==="__new") sb=g("mf-subcatNew").trim(); return {sub:sb, subg:sb?$("mf-ptype").value:"", subs:sb?[sb]:[]}; })(), kind:$("mf-kind").value, type:$("mf-ptype").value,
     models, noModel, allModels: allOn, points:g("mf-pts").split("\n").map(x=>x.trim()).filter(Boolean), need:g("mf-need"), memo:g("mf-memo"), imgId};
   // 부품관리 저장은 이 부품의 전체 값을 정하므로, 예전 상담탭 수정(S.over)이 덮어써서 '저장 안 됨'처럼 보이지 않도록 충돌 키를 정리 (세부분류·품번표시는 유지)
   if(S.over[pn]){ const o=S.over[pn], keep={}; ["sub","subg","subs","pnShow"].forEach(k=>{ if(k in o) keep[k]=o[k]; });
@@ -3361,10 +3357,13 @@ function padsFor(){ const out=[]; const seen=new Set();
 let gflow=null;
 const gRR=()=>{ MODE==="customer" ? renderCust() : MODE==="mobile" ? rMobile() : rStaff(); };
 function gPop(){ let p=$("cpop"); if(!p){ p=document.createElement("div"); p.id="cpop"; p.className="cpop hidden"; document.body.appendChild(p); bindGPop(p); } return p; }
-function gBox(inner){ const p=gPop(); p.innerHTML=`<div class="cp-box"><div class="cp-tx">${inner}</div></div>`; p.classList.remove("hidden"); gRR(); }
+function gBox(inner){ const p=gPop(); p.innerHTML=`<div class="cp-box"><button class="cp-back" data-gback="1">← 뒤로가기</button><div class="cp-tx">${inner}</div></div>`; p.classList.remove("hidden"); gRR(); }
+function gCancel(){ const f=gflow; gflow=null; gClose();   // 세트 팝업 취소: 이번 세트로 담은 부품 전부 되돌림
+  if(f && f.plan0){ S.plans[S.model]=[...f.plan0]; const so=setOf(); const keep=new Set(f.plan0); Object.keys(so).forEach(k=>{ if(!keep.has(k)) delete so[k]; }); }
+  if(MODE!=="customer") S.mode="overview"; gRR(); push(); }
 function gClose(){ const p=$("cpop"); if(p) p.classList.add("hidden"); }
 function gStart(g,pn){
-  gflow={g,pn,step:0}; const p=part(pn); const nm=esc(p?.ko||p?.title||p?.xen||pn);
+  gflow={g,pn,step:0,plan0:[...plan()]}; const p=part(pn); const nm=esc(p?.ko||p?.title||p?.xen||pn);
   if(g.optional){
     gBox(`<b>${nm}</b>${g.memo?`<p style="color:#ffb488;margin-top:.6vh">⚑ ${esc(g.memo)}</p>`:""}<p>어떻게 담을까요?</p>
       <div class="cp-acts"><button class="cp-no" data-g="only">이 제품만 담기</button><button class="cp-yes" data-g="set">세트구성 담기</button></div>`);
@@ -3432,6 +3431,7 @@ function gPick(pn){ const {g}=gflow; const st=(gflow.steps||g.steps)[gflow.step]
   if(part(pn)&&!plan().includes(pn)){ plan().push(pn); setOf()[pn]=g.name; } gflow.step++; push(); gRun(); }
 function gSkip(){ gflow.step++; gRun(); }
 function bindGPop(p){ p.addEventListener("click",e=>{
+  if(e.target.closest("[data-gback]")){ gCancel(); return; }
   const gc=e.target.closest("[data-g]"); if(gc){ gc.dataset.g==="set" ? gSet() : gOnly(); return; }
   const ro=e.target.closest("[data-rmone]"); if(ro){ gClose(); const f=_rmCtx&&_rmCtx.one; _rmCtx=null; if(f) f(); else gRR(); return; }
   const rs=e.target.closest("[data-rmset]"); if(rs){ const sn=_rmCtx&&_rmCtx.sn; _rmCtx=null; setRemoveAll(sn); return; }
