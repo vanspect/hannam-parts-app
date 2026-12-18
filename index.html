@@ -718,6 +718,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
                 <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">소프테일</div><input class="t" id="mf-hl-soft" inputmode="decimal" placeholder="기본"></div>
                 <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">투어링</div><input class="t" id="mf-hl-tour" inputmode="decimal" placeholder="기본"></div>
               </div></div>
+            <div class="full"><label class="ckln"><input type="checkbox" id="mf-rec"> ⭐ 권장 옵션으로 추천 <small style="color:var(--muted)">(적용 차종의 맨 앞 추천 탭에 표시 · 부품 분류는 그대로)</small></label></div>
             <div class="full"><label>적용 차종</label>
               <div class="models" id="mf-models"></div>
             </div>
@@ -925,6 +926,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
           <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">투어링</div><input class="t" id="e-hl-tour" inputmode="decimal" placeholder="기본"></div>
         </div></div>
       <div style="display:none"><label>사진 색상 다름 표시</label><select class="t" id="e-cmis"><option value="0">표시 안 함</option><option value="1">"사진은 다른 색상" 표시</option></select></div>
+      <div class="full"><label class="ckln"><input type="checkbox" id="e-rec"> ⭐ 권장 옵션으로 추천 <small style="color:var(--muted)">(적용 차종의 맨 앞 추천 탭에 표시 · 부품 분류는 그대로)</small></label></div>
       <div class="full"><label>적용 차종</label><div class="models" id="e-models"></div></div>
       <div class="full hidden"><label>카테고리 (차종별)</label>
         <div id="e-cats" class="ecats"></div>
@@ -2003,6 +2005,7 @@ function openEdit(pn){
   $("e-qty").value=baseQty(p); $("e-dc").value=dcOf(p)||""; $("e-nodisc").checked=!!p.noDisc;
   $("e-kind").value=kindOf(p); $("e-cmis").value=p.cmis?"1":"0";
   $("e-pts").value=(p.points||[]).join("\n"); $("e-need").value=p.need||""; $("e-memo").value=p.memo||"";
+  { const r=isRec(pn); $("e-rec").checked=r; $("e-rec").dataset.init=r?"1":""; }
   { const cur=PRIMS().filter(m=>applicable(pn,m.id)).map(m=>m.id); $("e-models").innerHTML=mfModelsHTML(cur.length?cur:null); yCounts($("e-models")); }
   eShowImg(); $("e-catModel").innerHTML=""; rEditCats(); { const ms=$("e-catModel"); ms.value=pmid(S.model); if(!ms.value && ms.options.length) ms.selectedIndex=0; } rEditCatNames(); $("editModal").classList.remove("hidden"); $("e-ko").focus();
 }
@@ -2081,7 +2084,9 @@ async function saveEdit(){
   else if(eImgNew===null) imgId=undefined;
   if(imgId) o.imgId=imgId;
   if(Object.keys(o).length) S.over[pn]=o; else delete S.over[pn];
-  saveOver(pn); applyEditModels(pn); closeEdit(); rStaff(); push(); toast("저장됨");
+  saveOver(pn); applyEditModels(pn);
+  if($("e-rec").checked!==($("e-rec").dataset.init==="1")) applyRecFlag(pn, $("e-rec").checked);
+  closeEdit(); rStaff(); push(); toast("저장됨");
 }
 function applyEditModels(pn){   // 적용 차종 체크 + 아직 어느 카테고리에도 없는 부품은 부품 분류 기본 칸에 넣어 노출 보장 (세부 카테고리는 별도 도구에서)
   const box=$("e-models"); if(!box||!box.querySelector("[data-m]")) return; const allOn=box.querySelector("[data-all]").checked;
@@ -2095,6 +2100,12 @@ function applyEditModels(pn){   // 적용 차종 체크 + 아직 어느 카테�
       let sc=L.find(x=>x.name===fallback); if(!sc){ sc={name:fallback, pns:[]}; L.push(sc); } sc.pns.push(pn); ch=true; }
     if(ch) saveCats(m); }
 }
+/* 권장 옵션 추천 플래그: 적용 차종의 '권장 옵션' 카테고리에 부품을 넣거나 뺌 (부품 분류는 그대로) */
+function isRec(pn){ return PRIMS().some(m=>{ const mid=pmid(m.id); if(!applicable(pn,mid)) return false; const L=S.cats[mid]||baseSecs(mid)||[]; const rec=L.find(x=>x.name===REC_NAME); return !!(rec && rec.pns.includes(pn)); }); }
+function applyRecFlag(pn, on){ PRIMS().forEach(m=>{ const mid=pmid(m.id); const L=catsEdit(mid); let rec=L.find(x=>x.name===REC_NAME); const applic=applicable(pn,mid); let ch=false;
+  if(on && applic){ if(!rec){ rec={name:REC_NAME, pns:[]}; L.unshift(rec); } if(!rec.pns.includes(pn)){ rec.pns.push(pn); ch=true; } }
+  else if(rec && rec.pns.includes(pn)){ rec.pns=rec.pns.filter(x=>x!==pn); ch=true; }
+  if(ch) saveCats(mid); }); }
 function setupEdit(){ modelsToggle($("e-models"));
   $("e-nohrs").addEventListener("change",()=>{ $("e-hrs").disabled=$("e-nohrs").checked; if($("e-nohrs").checked) $("e-hrs").value=""; });
   $("e-cancel").onclick=closeEdit;
@@ -2197,6 +2208,7 @@ function mfLoad(pn){
   $("mf-kind").value=c?.kind||"oem"; $("mf-ptype").innerHTML=typeOpts(c ? (typeOf(part(c.pn)||c)||"small") : "small"); $("mf-ptype").dataset.touched = c&&c.type ? "1" : ""; $("mf-price").value=c&&num(c.price)?num(c.price).toLocaleString("ko-KR"):(c?.free?"0":"");
   $("mf-hrs").value=c&&c.hrs?c.hrs:""; $("mf-nohrs").checked=(c?c.hrs===0:false); $("mf-hrs").disabled=$("mf-nohrs").checked; hlFill("mf", c?.hrsLine); mfSubFill(c);
   $("mf-pts").value=(c?.points||[]).join("\n"); $("mf-need").value=c?.need||""; $("mf-memo").value=c?.memo||"";
+  { const r=(c&&c.pn)?isRec(c.pn):false; $("mf-rec").checked=r; $("mf-rec").dataset.init=r?"1":""; }
   $("mf-models").innerHTML = mfModelsHTML(c ? (c.allModels ? [] : ((c.models||[]).length ? c.models : null)) : null); $("mf-models").dataset.sig="";
   $("mf-del").classList.toggle("hidden", !c);
   $("mf-pos").classList.toggle("hidden", !c);
@@ -2231,7 +2243,9 @@ async function mfSave(){
   // 부품관리 저장은 이 부품의 전체 값을 정하므로, 예전 상담탭 수정(S.over)이 덮어써서 '저장 안 됨'처럼 보이지 않도록 충돌 키를 정리 (세부분류·품번표시는 유지)
   if(S.over[pn]){ const o=S.over[pn], keep={}; ["sub","subg","subs","pnShow"].forEach(k=>{ if(k in o) keep[k]=o[k]; });
     if(Object.keys(keep).length) S.over[pn]=keep; else delete S.over[pn]; saveOver(pn); }
-  saveCustom(pn); push();
+  saveCustom(pn);
+  if($("mf-rec").checked!==($("mf-rec").dataset.init==="1")) applyRecFlag(pn, $("mf-rec").checked);
+  push();
   const nm = part(pn)?.ko || pn;
   if(_mfModal){ closeCustomEdit(); rStaff(); toast(`저장했어요 · ${nm}`); return; }   // 상담 팝업에서 연 경우: 저장하면 팝업 닫기
   mfLoad(null);   // 저장하면 바로 비워서 다음 부품 입력
@@ -2900,7 +2914,7 @@ function rCatShow(){
 /* ================= STAFF: 차량 관리 ================= */
 const vv = {mid:null, cat:null, imgTarget:null, newImg:null};
 function goVehicle(mid){ vv.mid=mid||S.model; document.querySelector('[data-tab="vehicle"]').click(); }
-function catsEdit(mid){ mid=pmid(mid); if(!S.cats[mid]) S.cats[mid]=JSON.parse(JSON.stringify(baseSecs(mid))); return S.cats[mid]; }
+function catsEdit(mid){ mid=pmid(mid); if(!S.cats[mid]) S.cats[mid]=JSON.parse(JSON.stringify(baseSecs(mid)||[])); return S.cats[mid]; }
 function rYearToggle(){ const el=$("vYears"); if(!el) return;
   el.innerHTML = `<span>연식 사용</span>` + YEARS_ALL().map(y=>`<button class="btn sm ${yearOff(y)?"":"on"}" data-yt="${y}">${y} ${yearOff(y)?"꺼짐":"✓"}</button>`).join(""); }
 function rVehicle(){
