@@ -1558,12 +1558,14 @@ function sections(){
   const secs = baseSecs(S.model).filter(s=>{ if(s.name!==REC_NAME && GEN.has(s.name)){ s.pns.forEach(pn=>{ if(!isDel(pn)) regroup.push(pn); }); return false; } return true; }).map(s=>({name:s.name, pns:s.pns.filter(pn=>!isDel(pn))}));
   const G=grp(S.model);
   Object.values(S.custom).filter(c=>c.allModels || ((c.models||[]).length ? c.models.some(x=>G.includes(x)) : kindOf(c)==="labor")).forEach(c=>{   /* 차종 미지정 부품은 상담 목록에 안 나옴 (공임 제외) */
-    // 직접 추가 부품: 카테고리(cat)를 정했으면 그 칸, 아니면 세부 분류(sub)대로, 세부 분류도 없으면 '부품 분류'(가방·러기지·랙 등) 칸으로 묶음
+    // 직접 추가 부품 배치 우선순위: ① 세부 분류(sub) → ② 카테고리(cat) → ③ 기본 부품 분류(가방·러기지·랙 등)
+    // (sub를 cat보다 먼저 봐야 세부 분류 수정이 cat에 막히지 않고 반영됨)
     const cp = part(c.pn)||c;
     const g = (kindOf(c)==="labor") ? null : typeOf(cp);
-    const names = c.cat ? [c.cat]
+    const names = (g!=null && cp.sub && (cp.subg||g)===g) ? ((cp.subs||[]).length ? cp.subs : [cp.sub])
+      : c.cat ? [c.cat]
       : g==null ? ["직접 추가"]
-      : (cp.sub && (cp.subg||g)===g) ? ((cp.subs||[]).length ? cp.subs : [cp.sub]) : [gLabel(g)];
+      : [gLabel(g)];
     names.forEach(name=>{
       let s = secs.find(x=>x.name===name);
       if(!s){ s={name, pns:[]}; if(g) s.grp=g; secs.push(s); }
