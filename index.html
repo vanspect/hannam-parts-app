@@ -702,15 +702,17 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
             <div><label>구분</label><select class="t" id="mf-kind"><option value="oem">정품 (할인 적용 대상)</option><option value="after">사외품</option><option value="labor">공임 (할인·크레딧 제외)</option></select></div>
             <div class="full"><label>세부 분류 <small style="color:var(--muted)">(목록에서 같은 품목끼리 묶이는 줄 · 예: 등받이·패드)</small></label><div style="display:flex;gap:8px"><select class="t" id="mf-subcat" style="flex:1"></select><input class="t hidden" id="mf-subcatNew" placeholder="새 세부 분류 이름" style="flex:1"></div></div>
             <div><label>판매가 (원)</label><input class="t" id="mf-price" inputmode="numeric"></div>
-            <div><label>공임 시간 (예: 1.5)</label><input class="t" id="mf-hrs" inputmode="decimal"><label class="ckln"><input type="checkbox" id="mf-nohrs"> 공임 없음</label></div>
+            <div><label>기본 수량 (견적에 담을 때 개수)</label><input class="t" id="mf-qty" type="number" min="1" step="1" value="1"></div>
+            <div><label>부품 할인율 % (국내 할인 품목만 · 신차 할인과 겹치지 않고 큰 것 적용)</label><input class="t" id="mf-dc" inputmode="decimal" placeholder="없으면 비워두기"></div>
+            <div><label>공임 시간 (예: 1.5)</label><input class="t" id="mf-hrs" inputmode="decimal"></div>
+            <div><label class="ckln"><input type="checkbox" id="mf-nodisc"> 할인 불가 (정품할인 제외)</label></div>
+            <div><label class="ckln"><input type="checkbox" id="mf-nohrs"> 공임 없음</label></div>
             <div class="full"><label>라인별 공임 <small style="color:var(--muted)">(비우면 위 기본 공임 사용 · 라인마다 공임이 다를 때만)</small></label>
               <div style="display:flex;gap:8px">
                 <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">레볼루션</div><input class="t" id="mf-hl-rev" inputmode="decimal" placeholder="기본"></div>
                 <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">소프테일</div><input class="t" id="mf-hl-soft" inputmode="decimal" placeholder="기본"></div>
                 <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">투어링</div><input class="t" id="mf-hl-tour" inputmode="decimal" placeholder="기본"></div>
               </div></div>
-            <div><label>기본 수량 (견적에 담을 때 개수)</label><input class="t" id="mf-qty" type="number" min="1" step="1" value="1"></div>
-            <div><label>부품 할인율 % (국내 할인 품목만 · 신차 할인과 겹치지 않고 큰 것 적용)</label><input class="t" id="mf-dc" inputmode="decimal" placeholder="없으면 비워두기"><label class="ckln"><input type="checkbox" id="mf-nodisc"> 할인 불가 (정품할인 제외)</label></div>
             <div class="full"><label>카테고리 (목록에서 묶이는 이름)</label><div class="catdd"><input class="t" id="mf-cat" autocomplete="off" placeholder="눌러서 고르거나 새 이름 입력"><span class="catarrow">▾</span><div id="catList" class="catpop hidden"></div></div></div>
             <div class="full"><label>적용 차종</label>
               <div class="models" id="mf-models"></div>
@@ -907,15 +909,17 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
       <div><label>구분</label><select class="t" id="e-kind"><option value="oem">정품</option><option value="after">사외품</option><option value="labor">공임 (할인·크레딧 제외)</option></select></div>
       <div class="full"><label>세부 분류 <small style="color:var(--muted)">(목록에서 같은 품목끼리 묶이는 줄 · 예: 등받이·패드)</small></label><div style="display:flex;gap:8px"><select class="t" id="e-subcat" style="flex:1"></select><input class="t hidden" id="e-subcatNew" placeholder="새 세부 분류 이름" style="flex:1"></div></div>
       <div><label>판매가 (원)</label><input class="t" id="e-price" inputmode="numeric"></div>
-      <div><label>공임 시간 (예: 0.5)</label><input class="t" id="e-hrs" inputmode="decimal"><label class="ckln"><input type="checkbox" id="e-nohrs"> 공임 없음</label></div>
+      <div><label>기본 수량 (견적에 담을 때 개수)</label><input class="t" id="e-qty" type="number" min="1" step="1" value="1"></div>
+      <div><label>부품 할인율 % (국내 할인 품목만)</label><input class="t" id="e-dc" inputmode="decimal" placeholder="없으면 비워두기"></div>
+      <div><label>공임 시간 (예: 0.5)</label><input class="t" id="e-hrs" inputmode="decimal"></div>
+      <div><label class="ckln"><input type="checkbox" id="e-nodisc"> 할인 불가 (정품할인 제외)</label></div>
+      <div><label class="ckln"><input type="checkbox" id="e-nohrs"> 공임 없음</label></div>
       <div class="full"><label>라인별 공임 <small style="color:var(--muted)">(비우면 위 기본 공임 사용 · 같은 품번이라도 라인마다 공임이 다를 때만)</small></label>
         <div style="display:flex;gap:8px">
           <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">레볼루션</div><input class="t" id="e-hl-rev" inputmode="decimal" placeholder="기본"></div>
           <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">소프테일</div><input class="t" id="e-hl-soft" inputmode="decimal" placeholder="기본"></div>
           <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">투어링</div><input class="t" id="e-hl-tour" inputmode="decimal" placeholder="기본"></div>
         </div></div>
-      <div><label>기본 수량 (견적에 담을 때 개수)</label><input class="t" id="e-qty" type="number" min="1" step="1" value="1"></div>
-      <div><label>부품 할인율 % (국내 할인 품목만)</label><input class="t" id="e-dc" inputmode="decimal" placeholder="없으면 비워두기"><label class="ckln"><input type="checkbox" id="e-nodisc"> 할인 불가 (정품할인 제외)</label></div>
       <div style="display:none"><label>사진 색상 다름 표시</label><select class="t" id="e-cmis"><option value="0">표시 안 함</option><option value="1">"사진은 다른 색상" 표시</option></select></div>
       <div class="full"><label>카테고리 (목록에서 묶이는 이름)</label><div class="catdd"><input class="t" id="e-cat" autocomplete="off" placeholder="눌러서 고르거나 새 이름 입력"><span class="catarrow">▾</span><div id="e-catList" class="catpop hidden"></div></div></div>
       <div class="full"><label>적용 차종</label><div class="models" id="e-models"></div></div>
