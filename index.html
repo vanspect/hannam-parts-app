@@ -2662,7 +2662,7 @@ function pdfPages(){
   const d=new Date(), ds=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`;
   const rows=pr.items.map((x,i)=>{ const p=x.p, im=partImg(p), q=p._q||1;
     const tag=(x.lab?`<span class="pt g">공임</span>`:"")+(x.cred?`<span class="pt c">크레딧</span>`:"")+(x.disc?`<span class="pt d">${x.rPct}% 할인</span>`:"");
-    const fin = !x.base && !p.free ? `<span class="na">가격 미정</span>` : won(x.lab?x.base:x.final);
+    const fin = isPlate(p) ? "" : (!x.base && !p.free ? `<span class="na">가격 미정</span>` : won(x.lab?x.base:x.final));
     return `<tr><td class="no">${i+1}</td>      <td class="nm"><b>${esc(p.ko||p.title||"")}</b>${tag}<small>${esc(dPn(p))}${ehrs(p)?` · 공임 ${ehrs(p)}h`:""}</small></td>
       <td class="q">${q}</td><td class="r">${x.base&&x.final!==x.base&&!x.lab?`<s>${won(x.base)}</s>`:""}</td><td class="r f">${fin}</td></tr>`; });
   const head=(first)=>`<div class="hd"><div><div class="br"><img src="logo.png"><div><b>HARLEY-DAVIDSON 한남</b><span>서울 용산구 한남대로42길 6 · 02-796-8279</span></div></div>
@@ -3135,7 +3135,7 @@ function renderCust(){
         ${pts}
         ${p.need?`<div class="f-need">${esc(p.need)}</div>`:""}
         ${fitBlock(p)}
-        ${curPreYear()?`<div class="f-price" style="color:#ffb488">${curPreYear()}년 입고 예정<small style="color:var(--muted)">가격 미정 · 입고 후 안내</small></div>`:(base||p.free?`<div class="f-price">${won(base)}<small>정상소비자가</small></div>`:`<div class="f-price" style="font-size:2.6vh;color:var(--muted)">가격 미정</div>`)}
+        ${isPlate(p)?"":(curPreYear()?`<div class="f-price" style="color:#ffb488">${curPreYear()}년 입고 예정<small style="color:var(--muted)">가격 미정 · 입고 후 안내</small></div>`:(base||p.free?`<div class="f-price">${won(base)}<small>정상소비자가</small></div>`:`<div class="f-price" style="font-size:2.6vh;color:var(--muted)">가격 미정</div>`))}
         ${dealLine}
         ${S.showLabor&&ehrs(p)?`<div class="f-labor">장착 공임 ${won(laborOf(p))} 별도</div>`:""}
       </div></div>`;
@@ -3165,7 +3165,7 @@ function renderCust(){
     v.innerHTML = `<div class="c-pick"><div class="c-pickhead"><div>${back}<h3>${APP?`적용된 옵션 <small style="font-size:1.8vh;color:var(--muted);font-weight:600">${list.length}개</small>`:esc(S.pickCat)}</h3></div>
       <button class="c-done" data-pick-done>${APP?"견적 화면으로 ▶":picked?`선택 완료 (${picked}개) ▶`:"견적 화면으로 ▶"}</button></div>
       <div class="c-grid">${(()=>{const PY=curPreYear(); return list.map(p=>{ const im=partImg(p);
-        return `<div class="c-card ${inP.has(p.pn)?"inplan":""} ${cpop.pn===p.pn?"pending":""}" data-pick-pn="${esc(p.pn)}">${inP.has(p.pn)?`<div class="c-check">✓ 적용됨</div>`:""}<div class="im ${im?"":"none"}" style="${im?`background-image:url('${im}')`:""}"></div><div class="tx"><b>${esc(p.ko||p.title)}</b><small>${esc(csub(p))}</small><span>${PY?`${PY}년 입고예정`:(num(p.price)||p.free?won(lineTotal(p))+(baseQty(p)>1?` <small>(${baseQty(p)}개)</small>`:""):"가격 미정")}</span></div></div>`; }).join("");})()}</div></div>`;
+        return `<div class="c-card ${inP.has(p.pn)?"inplan":""} ${cpop.pn===p.pn?"pending":""}" data-pick-pn="${esc(p.pn)}">${inP.has(p.pn)?`<div class="c-check">✓ 적용됨</div>`:""}<div class="im ${im?"":"none"}" style="${im?`background-image:url('${im}')`:""}"></div><div class="tx"><b>${esc(p.ko||p.title)}</b><small>${esc(csub(p))}</small><span>${isPlate(p)?"":(PY?`${PY}년 입고예정`:(num(p.price)||p.free?won(lineTotal(p))+(baseQty(p)>1?` <small>(${baseQty(p)}개)</small>`:""):"가격 미정"))}</span></div></div>`; }).join("");})()}</div></div>`;
     if(keep){ const g=v.querySelector(".c-grid"); if(g) g.scrollTop=keep; }
     return;
   }
@@ -3187,7 +3187,7 @@ function renderCust(){
       <h3>선택하신 액세서리 <span style="display:flex;align-items:center;gap:1.2vh"><small>${n} items</small><button class="c-done" data-show-applied style="font-size:1.7vh;padding:.9vh 1.8vh;margin:0">적용된 옵션 크게 보기 ▶</button></span></h3>
       <div class="c-list ${two?"two":""}" id="cList" style="${sz}">${ps.map((x,i)=>{const p=x.p; const img=partImg(p);
         const tags = (x.lab?`<span class="ctag c" style="background:rgba(255,255,255,.1);color:#ddd">공임</span>`:"") + (x.cred?`<span class="ctag c">크레딧</span>`:"") + (x.disc?`<span class="ctag d">${x.rPct}% 할인</span>`:"");
-        const price = PY ? `<span style="font-size:1.5vh;color:#ffb488">${PY}년 입고예정</span>` : !x.base && !x.p.free ? `<span style="font-size:1.5vh;color:var(--muted)">가격 미정</span>` : x.final!==x.base ? `<s>${won(x.base)}</s><span class="${x.final===0?"zero":""}">${won(x.final)}</span>` : won(x.base);
+        const price = isPlate(p) ? "" : PY ? `<span style="font-size:1.5vh;color:#ffb488">${PY}년 입고예정</span>` : !x.base && !x.p.free ? `<span style="font-size:1.5vh;color:var(--muted)">가격 미정</span>` : x.final!==x.base ? `<s>${won(x.base)}</s><span class="${x.final===0?"zero":""}">${won(x.final)}</span>` : won(x.base);
         return `<div class="c-item ${x.cred?"cr":""}" data-cfocus="${esc(p.pn)}" style="cursor:pointer"><div class="n" style="${img?`background-image:url('${img}')`:""}"></div><div class="t">${esc(p.ko||p.title)}${p._q>1?` <span class="cq">× ${p._q}</span>`:""}<small>${esc(csub(p))}</small>${p.need?`<small class="cneed">⚑ ${esc(p.need)}</small>`:""}${tags?`<div>${tags}</div>`:""}</div><div class="pr">${price}</div></div>`;}).join("")}</div>
       <div class="c-total">
         ${PY?`<div class="r g"><span>${PY}년식 입고 예정</span><b style="color:#ffb488">가격 미정</b></div><div class="left">입고 후 가격 안내드립니다</div>`:`
@@ -3288,7 +3288,7 @@ function cPopShow(pn){
   const p=part(pn); if(!p) return; cpop.pn=pn; const im=partImg(p);
   const cy=curPreYear();
   $("cpop").innerHTML = `<div class="cp-box"><div class="cp-im ${im?"":"none"}" style="${im?`background-image:url('${im}')`:""}"></div>
-    <div class="cp-tx"><b>${esc(p.ko||p.title)}</b><span${cy?' style="color:#ffb488"':''}>${cy?`${cy}년 입고예정 · 가격 미정`:(num(p.price)||p.free?won(lineTotal(p))+(baseQty(p)>1?` (${baseQty(p)}개)`:""):"가격 미정")}</span><p>이 제품을 견적에 적용할까요?</p>
+    <div class="cp-tx"><b>${esc(p.ko||p.title)}</b><span${cy?' style="color:#ffb488"':''}>${isPlate(p)?"":(cy?`${cy}년 입고예정 · 가격 미정`:(num(p.price)||p.free?won(lineTotal(p))+(baseQty(p)>1?` (${baseQty(p)}개)`:""):"가격 미정"))}</span><p>이 제품을 견적에 적용할까요?</p>
     ${(()=>{ const nd=needsFor(p).filter(x=>!plan().includes(x)); return nd.length?`<div class="cp-needs"><b>함께 필요한 부품</b>${nd.map(x=>{const q=part(x); return `<label><input type="checkbox" data-need="${esc(x)}" checked> ${esc(q.ko||q.title||q.xen||x)}<small>${num(q.price)?won(num(q.price)):""}</small></label>`;}).join("")}</div>`:""; })()}
     <div class="cp-acts"><button class="cp-no" data-cp="no">취소</button><button class="cp-yes" data-cp="yes">적용</button></div></div></div>`;
   $("cpop").classList.remove("hidden"); renderCust();
