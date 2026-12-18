@@ -703,6 +703,12 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
             <div class="full"><label>세부 분류 <small style="color:var(--muted)">(목록에서 같은 품목끼리 묶이는 줄 · 예: 등받이·패드)</small></label><div style="display:flex;gap:8px"><select class="t" id="mf-subcat" style="flex:1"></select><input class="t hidden" id="mf-subcatNew" placeholder="새 세부 분류 이름" style="flex:1"></div></div>
             <div><label>판매가 (원)</label><input class="t" id="mf-price" inputmode="numeric"></div>
             <div><label>공임 시간 (예: 1.5)</label><input class="t" id="mf-hrs" inputmode="decimal"><label class="ckln"><input type="checkbox" id="mf-nohrs"> 공임 없음</label></div>
+            <div class="full"><label>라인별 공임 <small style="color:var(--muted)">(비우면 위 기본 공임 사용 · 라인마다 공임이 다를 때만)</small></label>
+              <div style="display:flex;gap:8px">
+                <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">레볼루션</div><input class="t" id="mf-hl-rev" inputmode="decimal" placeholder="기본"></div>
+                <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">소프테일</div><input class="t" id="mf-hl-soft" inputmode="decimal" placeholder="기본"></div>
+                <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">투어링</div><input class="t" id="mf-hl-tour" inputmode="decimal" placeholder="기본"></div>
+              </div></div>
             <div><label>기본 수량 (견적에 담을 때 개수)</label><input class="t" id="mf-qty" type="number" min="1" step="1" value="1"></div>
             <div><label>부품 할인율 % (국내 할인 품목만 · 신차 할인과 겹치지 않고 큰 것 적용)</label><input class="t" id="mf-dc" inputmode="decimal" placeholder="없으면 비워두기"><label class="ckln"><input type="checkbox" id="mf-nodisc"> 할인 불가 (정품할인 제외)</label></div>
             <div class="full"><label>카테고리 (목록에서 묶이는 이름)</label><div class="catdd"><input class="t" id="mf-cat" autocomplete="off" placeholder="눌러서 고르거나 새 이름 입력"><span class="catarrow">▾</span><div id="catList" class="catpop hidden"></div></div></div>
@@ -902,6 +908,12 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
       <div class="full"><label>세부 분류 <small style="color:var(--muted)">(목록에서 같은 품목끼리 묶이는 줄 · 예: 등받이·패드)</small></label><div style="display:flex;gap:8px"><select class="t" id="e-subcat" style="flex:1"></select><input class="t hidden" id="e-subcatNew" placeholder="새 세부 분류 이름" style="flex:1"></div></div>
       <div><label>판매가 (원)</label><input class="t" id="e-price" inputmode="numeric"></div>
       <div><label>공임 시간 (예: 0.5)</label><input class="t" id="e-hrs" inputmode="decimal"><label class="ckln"><input type="checkbox" id="e-nohrs"> 공임 없음</label></div>
+      <div class="full"><label>라인별 공임 <small style="color:var(--muted)">(비우면 위 기본 공임 사용 · 같은 품번이라도 라인마다 공임이 다를 때만)</small></label>
+        <div style="display:flex;gap:8px">
+          <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">레볼루션</div><input class="t" id="e-hl-rev" inputmode="decimal" placeholder="기본"></div>
+          <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">소프테일</div><input class="t" id="e-hl-soft" inputmode="decimal" placeholder="기본"></div>
+          <div style="flex:1"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">투어링</div><input class="t" id="e-hl-tour" inputmode="decimal" placeholder="기본"></div>
+        </div></div>
       <div><label>기본 수량 (견적에 담을 때 개수)</label><input class="t" id="e-qty" type="number" min="1" step="1" value="1"></div>
       <div><label>부품 할인율 % (국내 할인 품목만)</label><input class="t" id="e-dc" inputmode="decimal" placeholder="없으면 비워두기"><label class="ckln"><input type="checkbox" id="e-nodisc"> 할인 불가 (정품할인 제외)</label></div>
       <div style="display:none"><label>사진 색상 다름 표시</label><select class="t" id="e-cmis"><option value="0">표시 안 함</option><option value="1">"사진은 다른 색상" 표시</option></select></div>
@@ -1125,7 +1137,7 @@ function part(pn){
 const missName  = p => !!p._noname;
 const missPrice = p => kindOf(p)!=="labor" && !num(p.price) && !p.free;   // 0원으로 입력한 부품(free)은 빠진 게 아님
 const priceIn = v => String(v??"").trim()==="" ? null : num(v);           // 빈칸 = 미입력, 0 = 0원
-const missLabor = p => kindOf(p)!=="labor" && (p.hrs==null || p.hrs==="" || Number.isNaN(p.hrs));   // 공임 0 은 '공임 없음'으로 입력한 것
+const missLabor = p => { if(kindOf(p)==="labor") return false; if(hasLineHrs(p)) return false; const h=p.hrs; return h==null || h==="" || Number.isNaN(h); };   // 공임 0 은 '공임 없음'으로 입력한 것 · 라인별 공임이 하나라도 있으면 미입력 아님
 /* 차종 미지정: 어느 차종(켜진 연식)에도 들어가 있지 않은 부품 — 직접 추가·엑셀 부품 모두 */
 let _appSet=null;
 function appSet(){ if(_appSet) return _appSet; const set=new Set();
@@ -1201,7 +1213,17 @@ const ptsOf = v => !v ? [] : Array.isArray(v[0]) ? v : [v];
 const nPos = p => /블랙박스|2채널|dash\s*cam|MVR/i.test((p?.ko||"")+" "+(p?.title||"")+" "+(p?.pn||"")) ? 2 : 1;
 const posMapOf = mid => { const p=pmid(mid); return Object.assign({}, ...grp(mid).map(x=>DATA.pos[x]||{}), DATA.pos[p]||{}, ...grp(mid).map(x=>S.pos[x]||{}), S.pos[p]||{}); };
 const posMap = () => posMapOf(S.model);
-const laborOf = p => (p.hrs ? p.hrs * num(S.rate) : 0);
+/* 라인별 공임: 같은 품번이라도 플랫폼 라인(레볼루션/소프테일/투어링)마다 공임이 다를 때 사용.
+   차종의 fam → 라인으로 매핑. 부품에 hrsLine={rev,soft,tour}가 있고 해당 라인 값이 있으면 그 값을, 없으면 기본 공임(hrs) 사용. */
+const LINE_FAM = {SPORT:"rev", ADVENTURE:"rev", CRUISER:"soft", TOURING:"tour", CVO:"tour", "CVO TRIKE":"tour", TRIKE:"tour"};
+const LINE_LBL = {rev:"레볼루션", soft:"소프테일", tour:"투어링"};
+const LINE_KEYS = ["rev","soft","tour"];
+const lineOf = mid => { const m=DATA.models.find(x=>x.id===mid); return m ? (LINE_FAM[m.fam]||null) : null; };
+const ehrs = (p, mid) => { if(!p) return undefined; const ln=lineOf(mid||S.model); const hl=p.hrsLine; if(ln && hl && hl[ln]!=null && hl[ln]!=="" && !Number.isNaN(+hl[ln])) return +hl[ln]; return p.hrs; };
+const hasLineHrs = p => { const hl=p&&p.hrsLine; return !!hl && LINE_KEYS.some(k=>hl[k]!=null && hl[k]!==""); };
+function hlFill(pfx, hl){ LINE_KEYS.forEach(k=>{ const el=document.getElementById(pfx+"-hl-"+k); if(el) el.value=(hl&&hl[k]!=null&&hl[k]!=="")?hl[k]:""; }); }
+function hlRead(pfx){ const o={}; let any=false; LINE_KEYS.forEach(k=>{ const v=(document.getElementById(pfx+"-hl-"+k)?.value||"").trim(); if(v!=="" && !Number.isNaN(parseFloat(v))){ o[k]=parseFloat(v); any=true; } }); return any?o:null; }
+const laborOf = (p, mid) => { const h=ehrs(p, mid); return h ? h * num(S.rate) : 0; };
 const fams = () => [...new Set(DATA.models.map(m=>m.fam))];
 /* 연식 */
 const yearOf = m => String(m?.year || "2026");
@@ -1364,7 +1386,7 @@ function priced(){
     return {p, base, cred, disc, rPct, ownDc: ownWin, final: base-cred-disc, useCr, oem, lab, kind:k};
   });
   const sum = (k,f=()=>true) => items.filter(f).reduce((a,x)=>a+x[k],0);
-  const tenths = Math.round(items.reduce((a,x)=>a+(x.p.hrs||0),0)*10);       // 0.1시간 단위
+  const tenths = Math.round(items.reduce((a,x)=>a+(ehrs(x.p)||0),0)*10);       // 0.1시간 단위 · 라인별 공임 반영
   const hrs = tenths/10;
   const lpct = num(S.laborPct ?? 50), lOn = MODE==="mobile" ? true : d.laborOn !== false;   // 모바일은 신차 공임 할인 토글 없이 항상 적용
   const hrsPaid = lOn ? Math.round(tenths*(100-lpct)/100)/10 : hrs;          // 신차 공임 할인 후 시간(소수 첫째 자리 반올림)
@@ -1701,7 +1723,7 @@ function rowHTML(p, na){
         ${p.req?`<span class="tag req">필수</span>`:""}
         <span class="tag ${kind}">${kLabel(kind)}</span>
         ${p.cmis?`<span class="tag cm">사진 색상 다름</span>`:""}
-        ${p.hrs?`<span>공임 ${p.hrs}h</span>`:""}
+        ${ehrs(p)?`<span>공임 ${ehrs(p)}h</span>`:""}
         ${p.usd?`<span>US $${esc(p.usd)}</span>`:""}
       </div>
       ${p.memo?`<div class="pn-memo">${esc(p.memo)}</div>`:""}
@@ -1717,7 +1739,7 @@ function cardHTML(p, na){
   const img = partImg(p); const pl=plan(); const kind = kindOf(p); const mine = !!S.custom[p.pn];
   const inPlan = pl.includes(p.pn); const lab = kind==="labor";
   const cnt = lab ? pl.filter(k=>baseOf(k)===p.pn).length : (inPlan ? qtyOf(part(p.pn)) : 0);
-  const hrs = p.hrs;   // 공임은 소수(0.5·0.6 등)라 반올림하지 않고 그대로 표시 (num()은 반올림되어 0.6→1이 됨)
+  const hrs = ehrs(p);   // 공임은 소수(0.5·0.6 등)라 반올림하지 않고 그대로 표시 · 라인별 공임이 있으면 현재 차종 라인 값 사용
   return `<div class="pcard ${na?"na":""} ${S.mode==="focus"&&S.focus===p.pn?"viewing":""} ${cnt?"inplan":""}" data-pn="${esc(p.pn)}" ${na?'data-na="1"':""}>
     <div class="ci">${img?`<img src="${img}" loading="lazy">`:"사진 없음"}
       <div class="tg">${p.req?`<span class="tag req">필수</span>`:""}<span class="tag ${kind}">${kLabel(kind)}</span>${mine?`<span class="tag mine">직접 추가</span>`:""}${na?`<span class="tag na">적용 불가</span>`:""}</div>
@@ -1777,7 +1799,7 @@ function rPlan(){
       <div class="pth ${img?"":"none"}" style="${img?`background-image:url('${img}')`:""}">${img?"":"-"}</div>
       <div style="min-width:0">
         <div class="pn-ko" style="font-size:13px">${esc(p.ko||p.title)} <span class="tag ${x.kind}">${kLabel(x.kind)}</span>${setOf()[p.pn]?` <span class="tag mine">${esc(setOf()[p.pn])}</span>`:""}</div>
-        <div class="pn-sub">${esc(dPn(p))} ${p.hrs?`· 공임 ${p.hrs}h (${won(laborOf(p))})`:""}${p._q>1?` · <span style="color:#ffb488">${won(p._unit)} × ${p._q}개</span>`:""}</div>
+        <div class="pn-sub">${esc(dPn(p))} ${ehrs(p)?`· 공임 ${ehrs(p)}h (${won(laborOf(p))})`:""}${p._q>1?` · <span style="color:#ffb488">${won(p._unit)} × ${p._q}개</span>`:""}</div>
         ${calc}
       </div>
       <div class="pr-r2">
@@ -1972,7 +1994,7 @@ function openEdit(pn){
   $("e-title").textContent="부품 수정 · "+pn;
   $("e-sub").textContent = "저장하면 모든 차종에서 이 품번에 똑같이 적용돼요.";
   $("e-ko").value=p.ko||""; $("e-en").value=p.title||p.xen||""; $("e-pn").value=dPn(p); $("e-pnWarn").textContent="";
-  $("e-price").value=num(p.price)?num(p.price).toLocaleString("ko-KR"):(p.free?"0":""); $("e-hrs").value=p.hrs?p.hrs:""; $("e-nohrs").checked=(p.hrs===0); $("e-hrs").disabled=(p.hrs===0);
+  $("e-price").value=num(p.price)?num(p.price).toLocaleString("ko-KR"):(p.free?"0":""); $("e-hrs").value=p.hrs?p.hrs:""; $("e-nohrs").checked=(p.hrs===0); $("e-hrs").disabled=(p.hrs===0); hlFill("e", p.hrsLine);
   $("e-ptype").innerHTML=typeOpts(typeOf(p)||"small"); eSubFill(p); $("e-ptype-auto").textContent = (p.type&&p.type!=="auto") ? "직접 지정함" : "이름으로 자동 분류됨";
   $("e-qty").value=baseQty(p); $("e-dc").value=dcOf(p)||""; $("e-nodisc").checked=!!p.noDisc;
   $("e-kind").value=kindOf(p); $("e-cmis").value=p.cmis?"1":"0";
@@ -2045,8 +2067,8 @@ async function saveEdit(){
   const newPn=g("e-pn");
   if(newPn && pnKey(newPn)!==pnKey(dPn(part(pn)))){ const d=dupPart(newPn, pn); if(d){ await say(`중복된 품번(또는 같은 부품의 개정 전·후 품번)이라 바꿀 수 없어요.\n\n이미 등록된 부품: ${dPn(d)}\n${d.ko||d.title||""}`); return; } }
   const v={ pnShow: (newPn && newPn!==pn) ? newPn : "", ko:g("e-ko"), title:g("e-en"), price:num(g("e-price")), free: priceIn(g("e-price"))===0, hrs:$("e-nohrs").checked?0:(g("e-hrs")===""?null:parseFloat(g("e-hrs"))),
-    qty:Math.max(1,parseInt(g("e-qty"))||1), dc:dcOf({dc:g("e-dc")}), noDisc:$("e-nodisc").checked, kind:g("e-kind"), type:g("e-ptype")===(typeOf(b)||"small")?"":g("e-ptype"), cmis:g("e-cmis")==="1", points:g("e-pts").split("\n").map(x=>x.trim()).filter(Boolean), need:g("e-need"), memo:g("e-memo") };
-  const cmp={pnShow:"", ko:b.ko||"", title:b.title||b.xen||"", price:num(b.price), free:false, hrs:b.hrs??null, kind:kindOf(b), qty:baseQty(b), dc:dcOf(b), noDisc:!!b.noDisc, type:"", cmis:!!b.cmis, points:b.points||[], need:b.need||"", memo:b.memo||""};
+    qty:Math.max(1,parseInt(g("e-qty"))||1), dc:dcOf({dc:g("e-dc")}), noDisc:$("e-nodisc").checked, kind:g("e-kind"), type:g("e-ptype")===(typeOf(b)||"small")?"":g("e-ptype"), cmis:g("e-cmis")==="1", points:g("e-pts").split("\n").map(x=>x.trim()).filter(Boolean), need:g("e-need"), memo:g("e-memo"), hrsLine: hlRead("e") };
+  const cmp={pnShow:"", ko:b.ko||"", title:b.title||b.xen||"", price:num(b.price), free:false, hrs:b.hrs??null, kind:kindOf(b), qty:baseQty(b), dc:dcOf(b), noDisc:!!b.noDisc, type:"", cmis:!!b.cmis, points:b.points||[], need:b.need||"", memo:b.memo||"", hrsLine: b.hrsLine??null};
   const o={}; for(const k in v){ if(JSON.stringify(v[k])!==JSON.stringify(cmp[k])) o[k]=v[k]; }
   { let sb=$("e-subcat").value; if(sb==="__new") sb=g("e-subcatNew"); const pg=g("e-ptype");
     const baseSub=(b.sub && (b.subg||typeOf(b))===pg) ? b.sub : "";
@@ -2172,7 +2194,7 @@ function mfLoad(pn){
   $("mf-pnWarn").innerHTML="";
   $("mf-qty").value=baseQty(c); $("mf-dc").value=dcOf(c)||""; $("mf-nodisc").checked=!!c?.noDisc;
   $("mf-kind").value=c?.kind||"oem"; $("mf-ptype").innerHTML=typeOpts(c ? (typeOf(part(c.pn)||c)||"small") : "small"); $("mf-ptype").dataset.touched = c&&c.type ? "1" : ""; $("mf-price").value=c&&num(c.price)?num(c.price).toLocaleString("ko-KR"):(c?.free?"0":"");
-  $("mf-hrs").value=c&&c.hrs?c.hrs:""; $("mf-nohrs").checked=(c?c.hrs===0:false); $("mf-hrs").disabled=$("mf-nohrs").checked; $("mf-cat").value=c?.cat||""; mfSubFill(c);
+  $("mf-hrs").value=c&&c.hrs?c.hrs:""; $("mf-nohrs").checked=(c?c.hrs===0:false); $("mf-hrs").disabled=$("mf-nohrs").checked; $("mf-cat").value=c?.cat||""; hlFill("mf", c?.hrsLine); mfSubFill(c);
   $("mf-pts").value=(c?.points||[]).join("\n"); $("mf-need").value=c?.need||""; $("mf-memo").value=c?.memo||"";
   $("mf-models").innerHTML = mfModelsHTML(c ? (c.allModels ? [] : ((c.models||[]).length ? c.models : null)) : null); $("mf-models").dataset.sig="";
   $("mf-del").classList.toggle("hidden", !c);
@@ -2202,7 +2224,7 @@ async function mfSave(){
   else if(mf.img===null) imgId=null;
   const wasNew = !mf.pn;
   S.custom[pn] = {pn, ko:g("mf-ko"), xen:g("mf-en"), title:g("mf-en"), price:num(g("mf-price")), free: priceIn(g("mf-price"))===0,
-    hrs:$("mf-nohrs").checked?0:(g("mf-hrs")===""?null:parseFloat(g("mf-hrs"))), qty:Math.max(1,parseInt(g("mf-qty"))||1), dc:dcOf({dc:g("mf-dc")}), noDisc:$("mf-nodisc").checked,
+    hrs:$("mf-nohrs").checked?0:(g("mf-hrs")===""?null:parseFloat(g("mf-hrs"))), hrsLine: hlRead("mf"), qty:Math.max(1,parseInt(g("mf-qty"))||1), dc:dcOf({dc:g("mf-dc")}), noDisc:$("mf-nodisc").checked,
     ...(()=>{ let sb=$("mf-subcat").value; if(sb==="__new") sb=g("mf-subcatNew").trim(); return {sub:sb, subg:sb?$("mf-ptype").value:"", subs:sb?[sb]:[]}; })(), kind:$("mf-kind").value, type:$("mf-ptype").value, cat:g("mf-cat"),
     models, noModel, allModels: allOn, points:g("mf-pts").split("\n").map(x=>x.trim()).filter(Boolean), need:g("mf-need"), memo:g("mf-memo"), imgId};
   // 부품관리 저장은 이 부품의 전체 값을 정하므로, 예전 상담탭 수정(S.over)이 덮어써서 '저장 안 됨'처럼 보이지 않도록 충돌 키를 정리 (세부분류·품번표시는 유지)
@@ -2354,7 +2376,7 @@ function rManageList(){
     return `<div class="mrow ${mf.pn===p.pn?"editing":""} ${selSet.has(p.pn)?"picked":""}" data-pn="${esc(p.pn)}" style="cursor:pointer">
       <div class="pth ${img?"":"none"}" style="${img?`background-image:url('${img}')`:""}">${img?"":"사진<br>없음"}</div>
       <div style="min-width:0"><div class="pn-ko">${esc(p.ko||p.title)}${!mine&&hasEdit(p.pn)?`<span class="edited">수정됨</span>`:""}</div>
-        <div class="pn-sub">${dPn(p)?`<span style="font-family:Consolas,monospace">${esc(dPn(p))}</span>`:""}${mine?`<span class="tag mine">직접 추가</span>`:""}<span class="tag ${k}">${kLabel(k)}</span>${k!=="labor"?`<span class="tag ptype">${typeLabel(typeOf(p))}</span>`:""}${p.hrs?`<span>공임 ${p.hrs}h</span>`:""}${p.hrs===0?`<span style="color:#7a7a7a">공임 없음</span>`:""}${baseQty(p)>1?`<span>수량 ${baseQty(p)}개</span>`:""}${dcOf(p)?`<span class="tag dc">${dcOf(p)}% 할인</span>`:""}${missName(p)?`<span class="tag miss">이름 없음</span>`:""}${missPrice(p)?`<span class="tag miss">가격 없음</span>`:""}${missLabor(p)?`<span class="tag miss">공임 미입력</span>`:""}${missModel(p)?`<span class="tag miss">차종 미지정</span>`:""}</div>
+        <div class="pn-sub">${dPn(p)?`<span style="font-family:Consolas,monospace">${esc(dPn(p))}</span>`:""}${mine?`<span class="tag mine">직접 추가</span>`:""}<span class="tag ${k}">${kLabel(k)}</span>${k!=="labor"?`<span class="tag ptype">${typeLabel(typeOf(p))}</span>`:""}${hasLineHrs(p)?`<span>공임 라인별</span>`:(p.hrs?`<span>공임 ${p.hrs}h</span>`:"")}${!hasLineHrs(p)&&p.hrs===0?`<span style="color:#7a7a7a">공임 없음</span>`:""}${baseQty(p)>1?`<span>수량 ${baseQty(p)}개</span>`:""}${dcOf(p)?`<span class="tag dc">${dcOf(p)}% 할인</span>`:""}${missName(p)?`<span class="tag miss">이름 없음</span>`:""}${missPrice(p)?`<span class="tag miss">가격 없음</span>`:""}${missLabor(p)?`<span class="tag miss">공임 미입력</span>`:""}${missModel(p)?`<span class="tag miss">차종 미지정</span>`:""}</div>
         <div class="pn-sub">${missModel(p)?`<span style="color:#ff9b9b">적용 차종을 지정해 주세요</span>`:mine&&p.allModels?"전체 차종":ms.length?esc(ms.slice(0,3).join(", "))+(ms.length>3?` 외 ${ms.length-3}`:""):"적용 차종 없음"}</div></div>
       <div class="pr-r"><b>${num(p.price)||p.free?won(lineTotal(p)):"-"}</b>${qtyNote(p)}<button class="btn sm" data-act="edit">수정</button></div>
     </div>`;};
@@ -2640,7 +2662,7 @@ function pdfPages(){
   const rows=pr.items.map((x,i)=>{ const p=x.p, im=partImg(p), q=p._q||1;
     const tag=(x.lab?`<span class="pt g">공임</span>`:"")+(x.cred?`<span class="pt c">크레딧</span>`:"")+(x.disc?`<span class="pt d">${x.rPct}% 할인</span>`:"");
     const fin = !x.base && !p.free ? `<span class="na">가격 미정</span>` : won(x.lab?x.base:x.final);
-    return `<tr><td class="no">${i+1}</td>      <td class="nm"><b>${esc(p.ko||p.title||"")}</b>${tag}<small>${esc(dPn(p))}${p.hrs?` · 공임 ${p.hrs}h`:""}</small></td>
+    return `<tr><td class="no">${i+1}</td>      <td class="nm"><b>${esc(p.ko||p.title||"")}</b>${tag}<small>${esc(dPn(p))}${ehrs(p)?` · 공임 ${ehrs(p)}h`:""}</small></td>
       <td class="q">${q}</td><td class="r">${x.base&&x.final!==x.base&&!x.lab?`<s>${won(x.base)}</s>`:""}</td><td class="r f">${fin}</td></tr>`; });
   const head=(first)=>`<div class="hd"><div><div class="br"><img src="logo.png"><div><b>HARLEY-DAVIDSON 한남</b><span>서울 용산구 한남대로42길 6 · 02-796-8279</span></div></div>
       ${first?`<h1>신차 액세서리 견적서</h1><div class="md"><b>${esc(m.ko||"")}</b> <span>${esc(m.en||"")}</span></div>
@@ -3114,7 +3136,7 @@ function renderCust(){
         ${fitBlock(p)}
         ${curPreYear()?`<div class="f-price" style="color:#ffb488">${curPreYear()}년 입고 예정<small style="color:var(--muted)">가격 미정 · 입고 후 안내</small></div>`:(base||p.free?`<div class="f-price">${won(base)}<small>정상소비자가</small></div>`:`<div class="f-price" style="font-size:2.6vh;color:var(--muted)">가격 미정</div>`)}
         ${dealLine}
-        ${S.showLabor&&p.hrs?`<div class="f-labor">장착 공임 ${won(laborOf(p))} 별도</div>`:""}
+        ${S.showLabor&&ehrs(p)?`<div class="f-labor">장착 공임 ${won(laborOf(p))} 별도</div>`:""}
       </div></div>`;
     return;
   }
