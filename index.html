@@ -728,7 +728,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
           <div class="ptwrap" id="ptWrap"><button class="btn sm" id="ptBtn" type="button">부품 분류 ▾</button><div class="ptpanel" id="ptPanel"></div></div>
           <button class="btn sm" id="mSelBtn" type="button">선택</button>
           <button class="btn sm" id="mXls" type="button" title="지금 목록(분류·필터·검색 적용된)의 부품번호를 엑셀로 추출">📥 엑셀 추출</button>
-          <div class="secs" id="mfilter" style="width:100%"><button class="btn sm on" data-mf="all">전체</button><button class="btn sm" data-mf="noimg">사진 없음</button><button class="btn sm" data-mf="custom">직접 추가</button><span class="mf-sep"></span><button class="btn sm todo" data-mf="todo">작업 필요 <b data-mfc="todo"></b></button><button class="btn sm" data-mf="noname">이름 없음 <b data-mfc="noname"></b></button><button class="btn sm" data-mf="noprice">가격 없음 <b data-mfc="noprice"></b></button><button class="btn sm" data-mf="nolabor">공임 미입력 <b data-mfc="nolabor"></b></button><button class="btn sm" data-mf="nomodel">차종 미지정 <b data-mfc="nomodel"></b></button></div>
+          <div class="secs" id="mfilter" style="width:100%"><button class="btn sm on" data-mf="all">전체</button><button class="btn sm" data-mf="noimg">사진 없음</button><button class="btn sm" data-mf="custom">직접 추가</button><span class="mf-sep"></span><button class="btn sm todo" data-mf="todo">작업 필요 <b data-mfc="todo"></b></button><button class="btn sm" data-mf="noname">이름 없음 <b data-mfc="noname"></b></button><button class="btn sm" data-mf="noprice">가격 없음 <b data-mfc="noprice"></b></button><button class="btn sm" data-mf="nolabor">공임 미입력 <b data-mfc="nolabor"></b></button><button class="btn sm" data-mf="nomodel">차종 미지정 <b data-mfc="nomodel"></b></button><span class="mf-sep"></span><button class="btn sm" data-mf="deleted">🗑 삭제한 부품 <b data-mfc="deleted"></b></button></div>
           <div class="secs hidden" id="mSelBar" style="width:100%"><b id="mSelN" style="color:#ff9b9b">0개 선택</b><button class="btn sm" id="mSelAll">전체 선택</button><button class="btn sm" id="mSelNone">선택 해제</button><span style="flex:1"></span><button class="btn sm" id="mSelXls" disabled>선택 엑셀 추출</button><button class="btn sm danger" id="mSelDel" disabled>선택 삭제</button><button class="btn sm" id="mSelCancel">취소</button></div>
         </div>
         <div class="scroll" id="mlist"></div>
@@ -2340,7 +2340,7 @@ function rManageList(){
   $("mcount").textContent = `${list.length}개`;
   rPtMenu();
   { const all=keys.map(part).filter(Boolean); const c={noname:all.filter(missName).length, noprice:all.filter(missPrice).length, nomodel:all.filter(missModel).length, nolabor:all.filter(missLabor).length};
-    c.todo=all.filter(p=>missName(p)||missPrice(p)||missModel(p)||missLabor(p)).length; document.querySelectorAll("[data-mfc]").forEach(el=>el.textContent=c[el.dataset.mfc]||""); }
+    c.todo=all.filter(p=>missName(p)||missPrice(p)||missModel(p)||missLabor(p)).length; c.deleted=Object.keys(DATA.parts).filter(isDel).length; document.querySelectorAll("[data-mfc]").forEach(el=>el.textContent=c[el.dataset.mfc]||""); }
   const all=list; rManageList._pns=all.map(p=>p.pn); list=list.slice(0,200); const tok=(rManageList._t=(rManageList._t||0)+1);
   const rowH = p=>{
     const img=partImg(p); const mine=!!S.custom[p.pn]; const ms=partModels(p.pn); const k=kindOf(p);
