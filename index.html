@@ -120,8 +120,9 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:none;border-color:var(--or
 .m-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;-webkit-overflow-scrolling:touch}.m-chips button{flex:none;padding:7px 12px;border-radius:20px;border:1px solid #333;background:#1e1e23;color:#ccc;font-size:13.5px;font-weight:700;white-space:nowrap}.m-chips button.on{background:#2a1d12;border-color:#f36f21;color:#ffb488}
 .m-catbtn{width:100%;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:1px solid #f36f21;background:#1f1710;color:#fff;text-align:left}
 .m-catbtn small{color:#aaa;font-size:12px;flex:none}.m-catbtn b{flex:1;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m-catbtn i{font-style:normal;color:#f36f21;font-weight:800;font-size:13px;flex:none}
-.m-sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:120;display:flex;align-items:flex-end;justify-content:center}.m-sheet.hidden{display:none}
-.m-sbox{width:100%;max-width:560px;max-height:80vh;overflow:auto;background:#16161a;border-radius:16px 16px 0 0;padding:14px 12px calc(16px + env(safe-area-inset-bottom))}
+.m-sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:120;display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain}.m-sheet.hidden{display:none}
+body.m-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.m-sbox{width:100%;max-width:560px;max-height:80vh;overflow:auto;overscroll-behavior:contain;background:#16161a;border-radius:16px 16px 0 0;padding:14px 12px calc(16px + env(safe-area-inset-bottom))}
 .m-shd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.m-shd b{font-size:17px;color:#fff}.m-shd button{background:none;border:1px solid #444;color:#ccc;border-radius:8px;width:34px;height:34px;font-size:15px}
 .m-sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.m-sgrid button{padding:13px 8px;border-radius:10px;border:1px solid #333;background:#1e1e23;color:#ddd;font-size:15px;font-weight:700}.m-sgrid button.on{background:#f36f21;border-color:#f36f21;color:#fff}
 .m-row{display:flex;align-items:center;gap:9px;padding:9px 2px;border-top:1px solid #24242a}
@@ -3195,6 +3196,10 @@ function ensureReq(){ if(!S.model || !DATA) return false; const L=S.cats[pmid(S.
 /* 번호판: 신형·구형 중 하나만. 구형을 고르면 묻지 않고 신형을 빼고 구형으로 */
 const isPlate = p => /번호판/.test((p?.ko||"")+(p?.pn||""));
 function plateSwap(pn){ const p=part(pn); if(!isPlate(p)) return; plan().filter(k=>baseOf(k)!==pn && isPlate(part(baseOf(k)))).forEach(k=>{ const q=part(baseOf(k)); if(q?.req) (deal().reqOff ||= {})[baseOf(k)]=true; S.plans[S.model]=plan().filter(x=>x!==k); delete setOf()[k]; delete deal().cf?.[k]; }); }
+/* 모바일 카테고리 시트 열릴 때 뒷배경 스크롤 고정 (iOS 대응: body를 position:fixed로) */
+let _mScroll=0;
+function mLock(){ _mScroll=window.scrollY||window.pageYOffset||0; document.body.style.top=`-${_mScroll}px`; document.body.classList.add("m-locked"); }
+function mUnlock(){ if(!document.body.classList.contains("m-locked")) return; document.body.classList.remove("m-locked"); document.body.style.top=""; window.scrollTo(0,_mScroll); }
 function needReqAsk(pn){ const p=part(pn); if(!p || !p.req) return false;
   ask(`"${p.ko||p.title||pn}"은(는) 필수 품목이에요.\n그래도 선택을 취소할까요?`, "빼기", "유지").then(ok=>{ if(!ok) return;
     (deal().reqOff ||= {})[pn]=true; S.plans[S.model]=plan().filter(k=>baseOf(k)!==pn); for(const k of Object.keys(setOf())) if(baseOf(k)===pn) delete setOf()[k]; delete deal().cf?.[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn];
@@ -3468,12 +3473,12 @@ function rMobile(){
   if(mv.sub && !mSubs(mv.grp).some(x=>x.name===mv.sub)) mv.sub=null;
   $("m-chips").innerHTML=`<button class="m-catbtn" data-mcat="1"><small>카테고리</small><b>${mv.q?"검색 결과":(cur[0]==="rec"?"⭐ ":"")+esc(cur[1])+(mv.sub?` <span class="m-subn">› ${esc(mv.sub)}</span>`:"")}</b><i>▾ 바꾸기</i></button>`;
   let sh=$("m-catsheet"); if(!sh){ sh=document.createElement("div"); sh.id="m-catsheet"; sh.className="m-sheet hidden"; document.body.appendChild(sh);
-    const pick=(g,sub)=>{ mv.grp=g; mv.sub=sub; mv.q=""; $("m-q").value=""; mv.sheetG=null; sh.classList.add("hidden"); rMobile(); window.scrollTo({top:$("m-chips").getBoundingClientRect().top+scrollY-70}); };
+    const pick=(g,sub)=>{ mv.grp=g; mv.sub=sub; mv.q=""; $("m-q").value=""; mv.sheetG=null; mUnlock(); sh.classList.add("hidden"); rMobile(); window.scrollTo({top:$("m-chips").getBoundingClientRect().top+scrollY-70}); };
     sh.onclick=e=>{
       if(e.target.closest("[data-mback]")){ mv.sheetG=null; rMobile(); return; }
       const sb=e.target.closest("[data-msub]"); if(sb){ pick(mv.sheetG, sb.dataset.msub||null); return; }
       const b=e.target.closest("[data-mg]"); if(b){ const g=b.dataset.mg; if(g!=="rec" && g!=="*" && mSubs(g).length>1){ mv.sheetG=g; rMobile(); sh.querySelector(".m-sbox").scrollTop=0; return; } pick(g,null); return; }
-      if(e.target===sh || e.target.closest("[data-mclose]")){ mv.sheetG=null; sh.classList.add("hidden"); } }; }
+      if(e.target===sh || e.target.closest("[data-mclose]")){ mv.sheetG=null; mUnlock(); sh.classList.add("hidden"); } }; }
   if(mv.sheetG){ const SS=mSubs(mv.sheetG); const tot=new Set(SS.flatMap(x=>x.pns)).size;
     sh.innerHTML=`<div class="m-sbox"><div class="m-shd"><button class="m-back" data-mback="1">‹</button><b>${esc(gLabel(mv.sheetG))}</b><button data-mclose="1">✕</button></div>
       <div class="m-slist"><button data-msub="" class="${mv.grp===mv.sheetG&&!mv.sub?"on":""}"><span>전체</span><em>${tot}</em></button>${SS.map(x=>`<button data-msub="${esc(x.name)}" class="${mv.grp===mv.sheetG&&mv.sub===x.name?"on":""}"><span>${esc(x.name)}</span><em>${x.pns.length}</em></button>`).join("")}</div></div>`;
@@ -3525,7 +3530,7 @@ function setupMobile(){
   $("m-credit").addEventListener("input",e=>{ const d=deal(); d.credit=num(e.target.value); if(d.credit>0 && d.noCred){ d.noCred=false; } rMobile(); });
   $("m-nocred").onchange=e=>{ const d=deal(); d.noCred=e.target.checked; if(d.noCred){ d.credit=0; d.cf={}; $("m-credit").value=""; } $("m-credit").disabled=d.noCred; rMobile(); push(); };
   $("m-disc").onchange=e=>{ deal().discOn=e.target.checked; rMobile(); };
-  $("m-chips").onclick=e=>{ if(e.target.closest("[data-mcat]")){ $("m-catsheet")?.classList.remove("hidden"); return; } const b=e.target.closest("[data-mg]"); if(!b) return; mv.grp=b.dataset.mg; mv.sub=null; mv.q=""; $("m-q").value=""; rMobile(); };
+  $("m-chips").onclick=e=>{ if(e.target.closest("[data-mcat]")){ mLock(); $("m-catsheet")?.classList.remove("hidden"); return; } const b=e.target.closest("[data-mg]"); if(!b) return; mv.grp=b.dataset.mg; mv.sub=null; mv.q=""; $("m-q").value=""; rMobile(); };
   $("m-q").addEventListener("input",e=>{ mv.q=e.target.value; rMobile(); });
   $("m-list").onclick=e=>{ const mi=e.target.closest(".mi"); if(mi && !mi.classList.contains("none")){ const p=part(mi.closest("[data-mpn]").dataset.mpn); mZoom(partImg(p), p.ko||p.title||""); return; }
     const r=e.target.closest("[data-mpn]"); if(!r) return; const pn=r.dataset.mpn; const pl=plan();
