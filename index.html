@@ -1710,7 +1710,7 @@ function cardHTML(p, na){
   const img = partImg(p); const pl=plan(); const kind = kindOf(p); const mine = !!S.custom[p.pn];
   const inPlan = pl.includes(p.pn); const lab = kind==="labor";
   const cnt = lab ? pl.filter(k=>baseOf(k)===p.pn).length : (inPlan ? qtyOf(part(p.pn)) : 0);
-  const hrs = num(p.hrs);
+  const hrs = p.hrs;   // 공임은 소수(0.5·0.6 등)라 반올림하지 않고 그대로 표시 (num()은 반올림되어 0.6→1이 됨)
   return `<div class="pcard ${na?"na":""} ${S.mode==="focus"&&S.focus===p.pn?"viewing":""} ${cnt?"inplan":""}" data-pn="${esc(p.pn)}" ${na?'data-na="1"':""}>
     <div class="ci">${img?`<img src="${img}" loading="lazy">`:"사진 없음"}
       <div class="tg">${p.req?`<span class="tag req">필수</span>`:""}<span class="tag ${kind}">${kLabel(kind)}</span>${mine?`<span class="tag mine">직접 추가</span>`:""}${na?`<span class="tag na">적용 불가</span>`:""}</div>
@@ -2633,7 +2633,7 @@ function pdfPages(){
   const rows=pr.items.map((x,i)=>{ const p=x.p, im=partImg(p), q=p._q||1;
     const tag=(x.lab?`<span class="pt g">공임</span>`:"")+(x.cred?`<span class="pt c">크레딧</span>`:"")+(x.disc?`<span class="pt d">${x.rPct}% 할인</span>`:"");
     const fin = !x.base && !p.free ? `<span class="na">가격 미정</span>` : won(x.lab?x.base:x.final);
-    return `<tr><td class="no">${i+1}</td>      <td class="nm"><b>${esc(p.ko||p.title||"")}</b>${tag}<small>${esc(dPn(p))}${num(p.hrs)?` · 공임 ${num(p.hrs)}h`:""}</small></td>
+    return `<tr><td class="no">${i+1}</td>      <td class="nm"><b>${esc(p.ko||p.title||"")}</b>${tag}<small>${esc(dPn(p))}${p.hrs?` · 공임 ${p.hrs}h`:""}</small></td>
       <td class="q">${q}</td><td class="r">${x.base&&x.final!==x.base&&!x.lab?`<s>${won(x.base)}</s>`:""}</td><td class="r f">${fin}</td></tr>`; });
   const head=(first)=>`<div class="hd"><div><div class="br"><img src="logo.png"><div><b>HARLEY-DAVIDSON 한남</b><span>서울 용산구 한남대로42길 6 · 02-796-8279</span></div></div>
       ${first?`<h1>신차 액세서리 견적서</h1><div class="md"><b>${esc(m.ko||"")}</b> <span>${esc(m.en||"")}</span></div>
