@@ -697,8 +697,10 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
           </div>
           <div class="ff">
             <div class="full"><label>부품명 (한글) *</label><input class="t" id="mf-ko" placeholder="예: 반스앤하인즈 숏샷 머플러"></div>
-            <div class="full"><label>영문명</label><input class="t" id="mf-en" placeholder="예: Vance & Hines Short Shots Staggered"></div>
-            <div class="full"><label>품번 (중복 등록 불가)</label><input class="t" id="mf-pn" placeholder="없으면 비워두기"><div id="mf-pnWarn" style="font-size:11px;color:#ff8a8a;margin-top:3px"></div></div>
+            <div><label>영문명</label><input class="t" id="mf-en" placeholder="예: Vance & Hines Short Shots Staggered"></div>
+            <div><label>주의 안내 (고객 화면 주황 박스)</label><input class="t" id="mf-need"></div>
+            <div><label>품번 (중복 등록 불가)</label><input class="t" id="mf-pn" placeholder="없으면 비워두기"><div id="mf-pnWarn" style="font-size:11px;color:#ff8a8a;margin-top:3px"></div></div>
+            <div><label>직원 메모 (고객 화면에 안 보임)</label><input class="t" id="mf-memo"></div>
             <div class="full"><label>고객 화면 설명 (품명 밑 작은 글씨 · 한 줄에 하나)</label><textarea class="t" id="mf-pts" rows="1" style="min-height:0;height:42px;resize:vertical"></textarea></div>
             <div><label>부품 분류</label><select class="t" id="mf-ptype"></select></div>
             <div><label>구분</label><select class="t" id="mf-kind"><option value="oem">정품 (할인 적용 대상)</option><option value="after">사외품</option><option value="labor">공임 (할인·크레딧 제외)</option></select></div>
@@ -718,8 +720,6 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
             <div class="full"><label>적용 차종</label>
               <div class="models" id="mf-models"></div>
             </div>
-            <div class="full"><label>주의 안내 (고객 화면 주황 박스)</label><input class="t" id="mf-need"></div>
-            <div class="full"><label>직원 메모 (고객 화면에 안 보임)</label><input class="t" id="mf-memo"></div>
           </div>
         </div>
         <div class="mfoot">
@@ -903,8 +903,10 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
     </div>
     <div class="mf">
       <div class="full"><label>부품명 (한글)</label><input class="t" id="e-ko"></div>
-      <div class="full"><label>영문명</label><input class="t" id="e-en"></div>
-      <div class="full"><label>품번 (중복 등록 불가)</label><input class="t" id="e-pn"><div id="e-pnWarn" style="font-size:11px;color:#ff8a8a;margin-top:3px"></div></div>
+      <div><label>영문명</label><input class="t" id="e-en"></div>
+      <div><label>주의 안내 (고객 화면 주황 박스, 예: 발판 별도 구매)</label><input class="t" id="e-need"></div>
+      <div><label>품번 (중복 등록 불가)</label><input class="t" id="e-pn"><div id="e-pnWarn" style="font-size:11px;color:#ff8a8a;margin-top:3px"></div></div>
+      <div><label>직원 메모 (고객 화면에 안 보임)</label><input class="t" id="e-memo"></div>
       <div class="full"><label>고객 화면 설명 (품명 밑 작은 글씨 · 한 줄에 하나)</label><textarea class="t" id="e-pts" rows="1" style="min-height:0;height:42px;resize:vertical"></textarea></div>
       <div><label>부품 분류 <small id="e-ptype-auto" style="color:var(--muted)"></small></label><select class="t" id="e-ptype"></select></div>
       <div><label>구분</label><select class="t" id="e-kind"><option value="oem">정품</option><option value="after">사외품</option><option value="labor">공임 (할인·크레딧 제외)</option></select></div>
@@ -932,8 +934,6 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
           <button class="btn sm primary" id="e-catAdd">카테고리에 넣기</button>
         </div>
       </div>
-      <div class="full"><label>주의 안내 (고객 화면 주황 박스, 예: 발판 별도 구매)</label><input class="t" id="e-need"></div>
-      <div class="full"><label>직원 메모 (고객 화면에 안 보임)</label><input class="t" id="e-memo"></div>
     </div>
   </div>
   <div class="mfoot">
