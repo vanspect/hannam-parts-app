@@ -1931,7 +1931,8 @@ function setupStaff(){
   dr.oninput=()=>{ S.discRate=Math.min(100,num(dr.value)); refreshDeal(); clearTimeout(cfgT); cfgT=setTimeout(saveCfg,700); };
 
   const L=$("plist"); let hoverPn=null, imgTarget=null;
-  L.addEventListener("mouseover",e=>{ const r=e.target.closest(".prow,.pcard"); if(r) hoverPn=r.dataset.pn||null; });
+  L.addEventListener("mouseover",e=>{ const r=e.target.closest(".prow,.pcard"); hoverPn = r ? (r.dataset.pn||null) : null; });
+  L.addEventListener("mouseleave",()=>{ hoverPn=null; });
   L.addEventListener("click",e=>{
     const r=e.target.closest(".prow,.pcard"); if(!r) return; const pn=r.dataset.pn; const act=e.target.closest("[data-act]")?.dataset.act;
     if(pn && !r.dataset.set && act!=="img" && act!=="edit") loadStock(pn);   // 부품 누를 때 실시간 재고 자동 조회
@@ -1965,7 +1966,8 @@ function setupStaff(){
     setFocus(pn);
   });
   const P=$("plan");
-  P.addEventListener("mouseover",e=>{ const r=e.target.closest(".plan-row"); if(r) hoverPn=r.dataset.pn; });
+  P.addEventListener("mouseover",e=>{ const r=e.target.closest(".plan-row"); hoverPn = r ? r.dataset.pn : null; });
+  P.addEventListener("mouseleave",()=>{ hoverPn=null; });
   P.addEventListener("click",e=>{
     const r=e.target.closest(".plan-row"); if(!r) return; const pn=r.dataset.pn; const act=e.target.closest("[data-act]")?.dataset.act; const pl=plan(); const i=pl.indexOf(pn);
     if(act==="credit"){ const cf=(deal().cf ||= {});
@@ -2016,7 +2018,9 @@ function setupStaff(){
     if(!it) return;
     if(ePn){ e.preventDefault(); eImgNew=await resizeImage(it.getAsFile()); eShowImg(); return; }
     if(view.tab==="manage"){ e.preventDefault(); mf.img=await resizeImage(it.getAsFile()); mfShowImg(); return; }
-    if(!hoverPn) return;
+    const ae=document.activeElement;   // 검색·고객명 등 입력칸에 포커스 중이면 사진 붙여넣기로 가로채지 않음
+    if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    if(!hoverPn) return;   // 마우스가 실제로 부품 위에 있을 때만 (벗어나면 해제됨)
     e.preventDefault(); await setPartImage(hoverPn, it.getAsFile());
   });
   if($("bikeBtn")) $("bikeBtn").onclick=()=>goVehicle(S.model);
