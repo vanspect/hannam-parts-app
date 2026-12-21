@@ -1066,7 +1066,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
-const BUILD="20261221130500";
+const BUILD="20261221171500";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1666,9 +1666,9 @@ function sections(){
   for(let i=secs.length-1;i>=0;i--) if(!secs[i].pns.length) secs.splice(i,1);   // 빈 카테고리는 상담 화면에 숨김
   { const inS=new Set(secs.flatMap(x=>x.pns)); const extra=poolOf(S.model).filter(pn=>!inS.has(pn) && !isDel(pn)); if(extra.length) secs.push({name:"기타 부품", pns:extra, pool:true}); }
   const sets = setsFor(S.model);
-  const genSets=[];   // grp+sub 있는 세트는 해당 카테고리의 세부 분류로(부품 카드가 다 보이고, 하나 클릭 시 세트 전체 담김), 나머지는 전용 '세트' 탭으로
-  sets.forEach(st=>{ if(st.grp && st.sub){ let s=secs.find(x=>!x.isSet && x.grp===st.grp && x.name===st.sub); if(!s){ s={name:st.sub, grp:st.grp, pns:[], setId:st.id}; secs.push(s); } (st.items||[]).forEach(pn=>{ if(part(pn) && !s.pns.includes(pn)) s.pns.push(pn); }); } else genSets.push(st.id); });
-  if(genSets.length) secs.unshift({name:"세트", isSet:true, pns:genSets});
+  // grp+sub 있는 세트는 해당 카테고리의 세부 분류로(부품 카드가 다 보이고, 하나 클릭 시 세트 전체 담김).
+  // grp 없는 세트는 모두 auto라 구성품을 담으면 자동으로 전체가 담김 → 전용 '세트' 탭은 만들지 않음(중복 제거)
+  sets.forEach(st=>{ if(st.grp && st.sub){ let s=secs.find(x=>!x.isSet && x.grp===st.grp && x.name===st.sub); if(!s){ s={name:st.sub, grp:st.grp, pns:[], setId:st.id}; secs.push(s); } (st.items||[]).forEach(pn=>{ if(part(pn) && !s.pns.includes(pn)) s.pns.push(pn); }); } });
   return secs;
 }
 function setPrice(st){ return (st.items||[]).reduce((a,pn)=>a+lineTotal(part(pn)),0); }
