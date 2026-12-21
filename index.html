@@ -1066,7 +1066,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
-const BUILD="20261221111500";
+const BUILD="20261221113500";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1738,7 +1738,11 @@ const CM_BY_NAME = {
   "오로라 블루 데님":                    {lf:"57100504FBL", tp:"53001269FBL"},
   "올리브 스틸 메탈릭 / 비비드 블랙":     {lf:"57100541FBN", tp:"53001290FBN"},
   "틸 썬더 / 비비드 블랙":               {lf:"57100541FBO", tp:"53001290FBO"},
-  "미드나잇 엠버":                      {lf:"57100504FBP", tp:"53001304FBP"}
+  "미드나잇 엠버":                      {lf:"57100504FBP", tp:"53001304FBP"},
+  // 리미티드 전용색 (도장코드 접미사는 이너페어링 57001988에서 확인 · 로워/투어팩은 리미티드 기본장착이라 빌더 액세서리엔 미표기 → 접미사 공통 규칙으로 구성)
+  "화이트 오닉스 펄":                    {lf:"57100504WYO", tp:"53001269WYO"},
+  "브릴리언트 레드":                     {lf:"57100504EZX", tp:"53001269EZX"},
+  "아이언 호스 메탈릭":                  {lf:"57100504EZZ", tp:"53001269EZZ"}
 };
 function cmKind(p){ const pn=(p&&(p._base||p.pn))||""; if(/^57100(504|541)/.test(pn)) return "lf"; if(/^53001(269|290|268|304)/.test(pn)) return "tp"; return null; }
 function cmSku(p){ const k=cmKind(p); if(!k) return null; if(/^Y27/.test(S.model||"")) return null; const c=curColor(S.model); const hit=c&&CM_BY_NAME[c.name]; return (hit&&hit[k])||null; }
