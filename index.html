@@ -1066,7 +1066,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
-const BUILD="20261221113500";
+const BUILD="20261221120500";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1730,7 +1730,8 @@ const dPn = p => cmSku(p) || p.pnShow || (isAuto(p.pn) ? "" : p.pn);   // 화면
 /* ── 색상 매칭: 로워 페어링·그랜드 투어팩은 차량 색상(도장)에 따라 품번이 바뀜 ──
    색상명으로 매칭 → 크롬·블랙 트림, 스글·로글 전부 공용 (2026 · HD 빌더 기준)
    2027(Y27*)은 품번 체계가 달라(53001268 등) 제외, 리미티드 전용색은 품번 미확보로 제외 */
-const CM_BY_NAME = {
+/* 2026 (크롬·블랙, 스글·로글 공용) */
+const CM_2026 = {
   "비비드 블랙":                        {lf:"57100504DH",  tp:"53001269DH"},
   "다크 빌리어드 그레이":                {lf:"57100504FBT", tp:"53001269FBT"},
   "퍼플 어비스":                        {lf:"57100504FAK", tp:"53001269FAK"},
@@ -1742,10 +1743,20 @@ const CM_BY_NAME = {
   // 리미티드 전용색 (도장코드 접미사는 이너페어링 57001988에서 확인 · 로워/투어팩은 리미티드 기본장착이라 빌더 액세서리엔 미표기 → 접미사 공통 규칙으로 구성)
   "화이트 오닉스 펄":                    {lf:"57100504WYO", tp:"53001269WYO"},
   "브릴리언트 레드":                     {lf:"57100504EZX", tp:"53001269EZX"},
-  "아이언 호스 메탈릭":                  {lf:"57100504EZZ", tp:"53001269EZZ"}
+  "아이언 호스 메탈릭":                  {lf:"57100504EZZ", tp:"53001269EZZ"},
+  "퍼플 어비스 / 비비드 블랙":           {lf:"57100504FAK", tp:"53001269FAK"}  // 투톤이지만 도장은 퍼플 어비스와 동일 품번(FAK)
 };
-function cmKind(p){ const pn=(p&&(p._base||p.pn))||""; if(/^57100(504|541)/.test(pn)) return "lf"; if(/^53001(269|290|268|304)/.test(pn)) return "tp"; return null; }
-function cmSku(p){ const k=cmKind(p); if(!k) return null; if(/^Y27/.test(S.model||"")) return null; const c=curColor(S.model); const hit=c&&CM_BY_NAME[c.name]; return (hit&&hit[k])||null; }
+/* 2027 (Y27*) — 투어팩만 사이트 확인됨. 로워 페어링·리미티드·ST 전용색은 아직 HD 빌더 미게시 */
+const CM_2027 = {
+  "비비드 블랙":                        {tp:"53001268DH"},
+  "볼카닉 글라스":                      {tp:"53001268FCP"},
+  "레이스웨이 블루":                    {tp:"53001268FCT"},
+  "아이언 앤 잉크":                     {tp:"53001400FCS"},
+  "블러드 오렌지 / 비비드 블랙":         {tp:"53001289FDE"},
+  "선릿 스틸 / 비비드 블랙":             {tp:"53001289FDF"}
+};
+function cmKind(p){ const pn=(p&&(p._base||p.pn))||""; if(/^57100(504|541)/.test(pn)) return "lf"; if(/^53001(269|290|268|304|289|400)/.test(pn)) return "tp"; return null; }
+function cmSku(p){ const k=cmKind(p); if(!k) return null; const map=/^Y27/.test(S.model||"")?CM_2027:CM_2026; const c=curColor(S.model); const hit=c&&map[c.name]; return (hit&&hit[k])||null; }
 function cmLabel(p){ if(!cmSku(p)) return null; const c=curColor(S.model); if(!c) return null; return (cmKind(p)==="lf"?"로워 페어링":"그랜드 투어팩")+"_"+c.name; }
 const dKo = p => cmLabel(p) || p.ko || p.title || p.xen;   // 화면에 보이는 이름 (색상 매칭 시 현재 색상명)
 const spn = p => dPn(p) || p.pn;                            // 재고 조회용 품번 (색상 매칭 반영)
