@@ -1666,8 +1666,8 @@ function sections(){
   for(let i=secs.length-1;i>=0;i--) if(!secs[i].pns.length) secs.splice(i,1);   // 빈 카테고리는 상담 화면에 숨김
   { const inS=new Set(secs.flatMap(x=>x.pns)); const extra=poolOf(S.model).filter(pn=>!inS.has(pn) && !isDel(pn)); if(extra.length) secs.push({name:"기타 부품", pns:extra, pool:true}); }
   const sets = setsFor(S.model);
-  const genSets=[];   // grp+sub 있는 세트는 해당 카테고리의 세부 분류로, 나머지는 전용 '세트' 탭으로
-  sets.forEach(st=>{ if(st.grp && st.sub){ let s=secs.find(x=>x.isSet && x.grp===st.grp && x.name===st.sub); if(!s){ s={name:st.sub, grp:st.grp, isSet:true, pns:[]}; secs.push(s); } s.pns.push(st.id); } else genSets.push(st.id); });
+  const genSets=[];   // grp+sub 있는 세트는 해당 카테고리의 세부 분류로(부품 카드가 다 보이고, 하나 클릭 시 세트 전체 담김), 나머지는 전용 '세트' 탭으로
+  sets.forEach(st=>{ if(st.grp && st.sub){ let s=secs.find(x=>!x.isSet && x.grp===st.grp && x.name===st.sub); if(!s){ s={name:st.sub, grp:st.grp, pns:[], setId:st.id}; secs.push(s); } (st.items||[]).forEach(pn=>{ if(part(pn) && !s.pns.includes(pn)) s.pns.push(pn); }); } else genSets.push(st.id); });
   if(genSets.length) secs.unshift({name:"세트", isSet:true, pns:genSets});
   return secs;
 }
@@ -1778,12 +1778,12 @@ function rowHTML(p, na){
       ${inPlan&&kind==="labor"?`<button class="btn sm on" data-act="rm" title="담은 공임 모두 빼기">빼기 (${plan().filter(k=>baseOf(k)===p.pn).length})</button><button class="btn sm primary" data-act="add">+ 또 담기</button>`:inPlan?`<button class="btn sm on" data-act="rm">빼기</button>`:na?`<button class="btn sm" disabled style="opacity:.6">담기 불가</button>`:`<button class="btn sm primary" data-act="add">+ 담기</button>`}</div>
     </div></div>`;
 }
-function cardHTML(p, na){
+function cardHTML(p, na, setId){
   const img = partImg(p); const pl=plan(); const kind = kindOf(p); const mine = !!S.custom[p.pn];
   const inPlan = pl.includes(p.pn); const lab = kind==="labor";
   const cnt = lab ? pl.filter(k=>baseOf(k)===p.pn).length : (inPlan ? qtyOf(part(p.pn)) : 0);
   const hrs = ehrs(p);   // 공임은 소수(0.5·0.6 등)라 반올림하지 않고 그대로 표시 · 라인별 공임이 있으면 현재 차종 라인 값 사용
-  return `<div class="pcard ${na?"na":""} ${S.mode==="focus"&&S.focus===p.pn?"viewing":""} ${cnt?"inplan":""}" data-pn="${esc(p.pn)}" ${na?'data-na="1"':""}>
+  return `<div class="pcard ${na?"na":""} ${S.mode==="focus"&&S.focus===p.pn?"viewing":""} ${cnt?"inplan":""}" data-pn="${esc(p.pn)}" ${na?'data-na="1"':""} ${setId?`data-setid="${esc(setId)}"`:""}>
     <div class="ci">${img?`<img src="${img}" loading="lazy">`:"사진 없음"}
       <div class="tg">${p.req?`<span class="tag req">필수</span>`:""}<span class="tag ${kind}">${kLabel(kind)}</span>${mine?`<span class="tag mine">직접 추가</span>`:""}${na?`<span class="tag na">적용 불가</span>`:""}</div>
       <button class="cam ${img?"":"always"}" data-act="img" title="사진 등록/변경 · 마우스 올리고 Ctrl+V: 붙여넣기">📷</button></div>
@@ -1820,7 +1820,7 @@ function rList(){
     if(!ps.length) return;
     ps.forEach(p=>shown.add(p.pn));
     if(list.length>1) html += `<div class="sec-title">${esc(s.name)}</div>`;
-    html += ps.map(p=>cardHTML(p)).join("");
+    html += ps.map(p=>cardHTML(p, false, s.setId)).join("");
   });
   if(q){   // 검색: 이 차종 목록 밖 부품도 찾아서 "적용 불가"로 흐리게
     const others=allPKeys().filter(pn=>!shown.has(pn)).map(part).filter(p=>p && match(p) && !applicable(p.pn,S.model)).slice(0,40);
@@ -1945,6 +1945,10 @@ function setupStaff(){
       return;
     }
     if(r.dataset.na && act!=="edit" && act!=="img"){ if(act==="add") toast("이 차종에는 적용할 수 없는 부품이에요."); else if(!act) setFocus(pn); return; }
+    { const setid=r.dataset.setid;   // 스테이지 세부탭의 부품: 하나만 눌러도 그 스테이지 전체 담김 (지금 보는 스테이지 기준)
+      if(setid && !plan().some(k=>baseOf(k)===pn) && act!=="rm" && act!=="cminus" && act!=="edit" && act!=="img"){
+        const isAdd = act==="add" || (!act && r.classList.contains("pcard") && !e.target.closest("button"));
+        if(isAdd){ if(credBlocked()) return; addSet(setid); S.mode="overview"; rStaff(); push(); return; } } }
     if(act==="add" && !plan().includes(pn)){ const g=guideFor(pn); if(g){ if(credBlocked()) return; gStart(g,pn); return; } }
     if(act==="add"){ if(credBlocked()) return; plan().push(plan().includes(pn) && kindOf(part(pn))==="labor" ? newInst(pn) : pn);
       const auto = autoSetFor(pn);
@@ -3577,8 +3581,10 @@ function rMobile(){
   // 부품 목록
   const inP=new Set(plan());
   const list=mList();
+  const curSec = mv.sub ? sections().find(x=>!x.isSet && catGroup(x)===mv.grp && x.name===mv.sub) : null;
+  const curSetId = curSec?.setId;   // 스테이지 서브탭이면 그 세트 id (부품 하나 눌러도 전체 담김)
   $("m-list").innerHTML = list.map(p=>{ const on=inP.has(p.pn); const im=partImg(p);
-    return `<div class="m-row ${on?"on":""}" data-mpn="${esc(p.pn)}"><div class="mi ${im?"":"none"}" style="${im?`background-image:url('${im}')`:""}"></div>
+    return `<div class="m-row ${on?"on":""}" data-mpn="${esc(p.pn)}" ${curSetId?`data-setid="${esc(curSetId)}"`:""}><div class="mi ${im?"":"none"}" style="${im?`background-image:url('${im}')`:""}"></div>
       <div class="mt"><b>${esc(p.ko||p.title)}</b><small>${esc(dPn(p))} · <span class="k ${kindOf(p)}">${kLabel(kindOf(p))}</span></small><div class="pstock" data-stockpn="${esc(p.pn)}">${stockHTML(p.pn)}</div></div>
       <div class="mp"><b>${num(p.price)||p.free?won(lineTotal(p)):"-"}</b><button>${on?"✓ 담김":"+ 담기"}</button></div></div>`; }).join("") || `<div class="m-empty">해당하는 부품이 없어요.</div>`;
   // 담은 옵션
@@ -3627,7 +3633,9 @@ function setupMobile(){
     const r=e.target.closest("[data-mpn]"); if(!r) return; const pn=r.dataset.mpn; const pl=plan();
     loadStock(pn);   // 부품 탭 시 실시간 재고 자동 조회
     if(pl.includes(pn)){ if(needReqAsk(pn)) return; removeBundle(pn); S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; }
-    else { if(credBlockedM()) return; const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); const st=autoSetFor(pn); if(st) addSet(st.id); const nb=addBundle(pn); plateSwap(pn); toast(nb?`담았어요 · 세트 구성품 ${nb}개 함께`:"담았어요"); }
+    else { if(credBlockedM()) return; const setid=r.dataset.setid;
+      if(setid){ const n=addSet(setid); toast(`스테이지 전체 담았어요 · ${n}개`); }
+      else { const g=guideFor(pn); if(g){ gStart(g,pn); return; } pl.push(pn); const st=autoSetFor(pn); if(st) addSet(st.id); const nb=addBundle(pn); plateSwap(pn); toast(nb?`담았어요 · 세트 구성품 ${nb}개 함께`:"담았어요"); } }
     rMobile(); };
   $("m-cart").onclick=e=>{ const r=e.target.closest("[data-mpn]"), a=e.target.closest("[data-ma]")?.dataset.ma; if(!r||!a) return; const pn=r.dataset.mpn, p=part(pn);
     if(a==="rm"){ if(needReqAsk(pn)) return; S.plans[S.model]=plan().filter(x=>x!==pn); delete deal().cf?.[pn]; if(S.pq?.[S.model]) delete S.pq[S.model][pn]; }
