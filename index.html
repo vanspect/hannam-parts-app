@@ -1066,7 +1066,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
-const BUILD="20261221120500";
+const BUILD="20261221130500";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1209,7 +1209,7 @@ const KLABEL = {oem:"정품", after:"사외품", labor:"공임"};
 const kLabel = k => KLABEL[k] || "정품";
 const kindOf = p => p.kind || ((p.title || /^\d{8}[A-Z]*$|^\d{5}-\d{2}[A-Z]*$/.test(p.pn)) ? "oem" : "after");
 const blobUrl = id => String(id).startsWith("@") ? String(id).slice(1) : (window.BLOB_BASE||"/_blob/")+id;
-const partImg = p => p.imgId ? blobUrl(p.imgId) : (p.img || "");
+const partImg = p => { const rp=(typeof cmPart==="function"&&cmPart(p))||p; return rp.imgId ? blobUrl(rp.imgId) : (rp.img || ""); };   // 색상 매칭 시 그 색상 등록부품 사진
 const colorsOf = mid => S.colors[mid] || [];
 const curColor = mid => { const L=colorsOf(mid); return L.find(c=>c.id===S.color[mid]) || L[0] || null; };
 function bikeImgOf(mid){ const c=curColor(mid); if(c?.imgId) return blobUrl(c.imgId); const L=colorsOf(mid).find(x=>x.imgId); if(L) return blobUrl(L.imgId); return S.bikes[mid]?.imgId ? blobUrl(S.bikes[mid].imgId) : (DATA.bikes[mid] || ""); }
@@ -1378,11 +1378,11 @@ function setYear(y){
 /* 수량: 부품 기본 수량(부품 등록 때 설정) → 이 견적에서 바꾼 수량이 있으면 그걸 사용 */
 const dcOf = p => Math.min(100, Math.max(0, parseFloat(String(p?.dc??"").replace(/[^0-9.]/g,""))||0));
 const baseQty = p => Math.max(1, parseInt(p?.qty)||1);
-const lineTotal = p => num(p?.price)*baseQty(p);
+const lineTotal = p => num((p&&!p._pp&&cmPart(p)||p)?.price)*baseQty(p);   // 색상 매칭 시 그 색상 등록부품 가격 (단, 수동 가격 지정은 유지)
 const qtyNote = p => baseQty(p)>1 ? `<small class="qn">${won(num(p.price))} × ${baseQty(p)}개</small>` : "";
 const qtyOf = p => { const v=S.pq?.[S.model]?.[p.pn]; return Math.max(1, parseInt(v!=null?v:baseQty(p))||1); };
 function planParts(){
-  return plan().map(pn=>{ const p=part(pn); if(!p) return null; const v=S.pp?.[S.model]?.[pn]; const q=qtyOf(p); return Object.assign(p, v!=null?{price:v,_pp:true}:{}, {_q:q, _unit:num(v!=null?v:p.price)}); }).filter(Boolean);
+  return plan().map(pn=>{ const p=part(pn); if(!p) return null; const rp=cmPart(p); const cbase=rp?num(rp.price):num(p.price); const v=S.pp?.[S.model]?.[pn]; const q=qtyOf(p); return Object.assign({}, p, {price:(v!=null?v:cbase)}, v!=null?{_pp:true}:{}, {_q:q, _unit:num(v!=null?v:cbase)}); }).filter(Boolean);
 }
 /* 크레딧: 견적 순서대로 "크레딧 사용" 품목에 차감.
    정품 할인: 크레딧 미사용 순정 = 정가×할인율 / 크레딧 사용 순정 = (정가-크레딧)×할인율 / 사외품 없음 */
@@ -1726,7 +1726,7 @@ function rSecs(){
 const isAuto = pn => /^c-/.test(pn);
 const baseOf = pn => { const i=String(pn).indexOf("~"); return i>0 ? String(pn).slice(0,i) : pn; };
 const newInst = pn => pn+"~"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const dPn = p => cmSku(p) || p.pnShow || (isAuto(p.pn) ? "" : p.pn);   // 화면에 보이는 품번 (색상 매칭 우선)
+const dPn = p => { const rp=cmPart(p); if(rp) return rp.pn; const sku=cmSku(p); return (sku && sku!==p.pn) ? sku : (p.pnShow || (isAuto(p.pn) ? "" : p.pn)); };   // 화면에 보이는 품번 (색상 매칭: 등록부품 우선, 없으면 품번만)
 /* ── 색상 매칭: 로워 페어링·그랜드 투어팩은 차량 색상(도장)에 따라 품번이 바뀜 ──
    색상명으로 매칭 → 크롬·블랙 트림, 스글·로글 전부 공용 (2026 · HD 빌더 기준)
    2027(Y27*)은 품번 체계가 달라(53001268 등) 제외, 리미티드 전용색은 품번 미확보로 제외 */
@@ -1755,10 +1755,11 @@ const CM_2027 = {
   "블러드 오렌지 / 비비드 블랙":         {tp:"53001289FDE"},
   "선릿 스틸 / 비비드 블랙":             {tp:"53001289FDF"}
 };
-function cmKind(p){ const pn=(p&&(p._base||p.pn))||""; if(/^57100(504|541)/.test(pn)) return "lf"; if(/^53001(269|290|268|304|289|400)/.test(pn)) return "tp"; return null; }
+function cmKind(p){ const pn=(p&&(p._base||p.pn))||""; if(pn==="57100504FBL") return "lf"; if(pn==="53001269FBL") return "tp"; return null; }  // 세트 대표품번(블루 데님)만 색상 치환 · 낱개로 등록된 색상부품은 그대로
 function cmSku(p){ const k=cmKind(p); if(!k) return null; const map=/^Y27/.test(S.model||"")?CM_2027:CM_2026; const c=curColor(S.model); const hit=c&&map[c.name]; return (hit&&hit[k])||null; }
+function cmPart(p){ const sku=cmSku(p); if(!sku) return null; const rp=part(sku); return (rp && rp.pn!==p.pn && String(rp.ko||"").trim()) ? rp : null; }   // 그 색상으로 등록된 부품(사진·이름·가격 포함)이 있으면 반환
 function cmLabel(p){ if(!cmSku(p)) return null; const c=curColor(S.model); if(!c) return null; return (cmKind(p)==="lf"?"로워 페어링":"그랜드 투어팩")+"_"+c.name; }
-const dKo = p => cmLabel(p) || p.ko || p.title || p.xen;   // 화면에 보이는 이름 (색상 매칭 시 현재 색상명)
+const dKo = p => { const rp=cmPart(p); if(rp) return rp.ko; return cmLabel(p) || p.ko || p.title || p.xen; };   // 등록부품 이름 우선, 없으면 색상명 라벨
 const spn = p => dPn(p) || p.pn;                            // 재고 조회용 품번 (색상 매칭 반영)
 /* ── 실시간 재고 (stock.khg.kr → Supabase 중계 함수) · 한남(HN0000) / 타지점 합계 ── */
 const STOCK_FN = (window.SB_URL||"") + "/functions/v1/stock?barcode=";
