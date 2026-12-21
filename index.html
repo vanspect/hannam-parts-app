@@ -1666,7 +1666,9 @@ function sections(){
   for(let i=secs.length-1;i>=0;i--) if(!secs[i].pns.length) secs.splice(i,1);   // 빈 카테고리는 상담 화면에 숨김
   { const inS=new Set(secs.flatMap(x=>x.pns)); const extra=poolOf(S.model).filter(pn=>!inS.has(pn) && !isDel(pn)); if(extra.length) secs.push({name:"기타 부품", pns:extra, pool:true}); }
   const sets = setsFor(S.model);
-  if(sets.length) secs.unshift({name:"세트", isSet:true, pns:sets.map(x=>x.id)});
+  const genSets=[];   // grp+sub 있는 세트는 해당 카테고리의 세부 분류로, 나머지는 전용 '세트' 탭으로
+  sets.forEach(st=>{ if(st.grp && st.sub){ let s=secs.find(x=>x.isSet && x.grp===st.grp && x.name===st.sub); if(!s){ s={name:st.sub, grp:st.grp, isSet:true, pns:[]}; secs.push(s); } s.pns.push(st.id); } else genSets.push(st.id); });
+  if(genSets.length) secs.unshift({name:"세트", isSet:true, pns:genSets});
   return secs;
 }
 function setPrice(st){ return (st.items||[]).reduce((a,pn)=>a+lineTotal(part(pn)),0); }
@@ -1703,19 +1705,19 @@ function setRowHTML(st){
     <div class="pr-r"><b>${won(setPrice(st))}</b>
       <div style="display:flex;gap:4px"><button class="btn sm" data-act="editset">수정</button><button class="btn sm primary" data-act="addset">+ 세트 담기</button></div></div></div>`;
 }
-function secGroups(secs){ const G=new Map(); secs.forEach((s,i)=>{ if(s.isSet||s.pool) return; const g=catGroup(s); if(g==="rec") return; if(!G.has(g)) G.set(g,[]); G.get(g).push(i); });
+function secGroups(secs){ const G=new Map(); secs.forEach((s,i)=>{ if((s.isSet && !s.grp)||s.pool) return; const g=catGroup(s); if(g==="rec") return; if(!G.has(g)) G.set(g,[]); G.get(g).push(i); });
   return PT_ORDER.map(g=>[g, G.get(g)||[]]); }   // 모든 차종 같은 구성: 비어 있어도 큰 분류는 항상 보여줌
 function rSecs(){
   const secs = sections();
   if(view.secName==="*"){ view.sec=-1; view.grp=null; }
   else if(view.secName==null && view.grp){ view.sec=-2; if(!PT_ORDER.includes(view.grp)){ view.grp=null; view.sec=Math.max(0, secs.findIndex(x=>!x.isSet)); } }
   else { const i = view.secName!=null ? secs.findIndex(x=>x.name===view.secName) : -1; view.sec = i>=0 ? i : Math.max(0, secs.findIndex(x=>x.name===REC_NAME)>=0 ? secs.findIndex(x=>x.name===REC_NAME) : secs.findIndex(x=>!x.isSet));
-    const s=secs[view.sec]; view.grp = s && !s.isSet && catGroup(s)!=="rec" ? catGroup(s) : null; }
+    const s=secs[view.sec]; view.grp = s && (!s.isSet || s.grp) && catGroup(s)!=="rec" ? catGroup(s) : null; }
   const groups = secGroups(secs);
   const recI = secs.findIndex(x=>x.name===REC_NAME && !x.isSet);
   $("secs").innerHTML = `<button class="btn sm ${view.sec===-1?"on":""}" data-sec="-1">전체</button>` +
     (recI>=0?`<button class="btn sm ${view.sec===recI?"on":""}" data-sec="${recI}">⭐ ${REC_NAME} <span style="color:#777">${secs[recI].pns.length}</span></button>`:"") +
-    secs.map((s,i)=>s.isSet?`<button class="btn sm ${view.sec===i?"on":""}" data-sec="${i}">${esc(s.name)} <span style="color:#777">${s.pns.length}</span></button>`:"").join("") +
+    secs.map((s,i)=>(s.isSet && !s.grp)?`<button class="btn sm ${view.sec===i?"on":""}" data-sec="${i}">${esc(s.name)} <span style="color:#777">${s.pns.length}</span></button>`:"").join("") +
     groups.map(([g,idx])=>`<button class="btn sm grp ${view.grp===g?"on":""} ${idx.length?"":"empty"}" data-grp="${g}">${esc(gLabel(g))} <span style="color:#777">${idx.reduce((a,i)=>a+secs[i].pns.length,0)}</span></button>`).join("");
   const sub=$("secs2"); const cur=groups.find(([g])=>g===view.grp);
   sub.classList.toggle("hidden", !cur);
@@ -1804,14 +1806,14 @@ function rList(){
   const secs = sections(); const q = view.q.trim().toLowerCase();
   let html = "";
   const match = p => !q || [p.pn,p.pnShow,p.ko,p.xen,p.title,p.memo].some(x=>String(x||"").toLowerCase().includes(q));
-  const list = view.sec===-1 || q ? secs : view.sec===-2 ? secs.filter(s=>!s.isSet && !s.pool && catGroup(s)===view.grp) : [secs[view.sec]];
+  const list = view.sec===-1 || q ? secs : view.sec===-2 ? secs.filter(s=>(!s.isSet || s.grp) && !s.pool && catGroup(s)===view.grp) : [secs[view.sec]];
   const shown = new Set();
   list.forEach(s=>{
     if(!s) return;
     if(s.isSet){
       const st = s.pns.map(id=>S.sets[id]).filter(x=>x && (!q || [x.name,...x.items.map(pn=>part(pn)?.ko||pn),...x.items].some(y=>String(y||"").toLowerCase().includes(q))));
       if(!st.length) return;
-      if(list.length>1) html += `<div class="sec-title">세트</div>`;
+      if(list.length>1) html += `<div class="sec-title">${esc(s.grp?s.name:"세트")}</div>`;
       html += st.map(setRowHTML).join(""); return;
     }
     const ps = s.pns.map(part).filter(p=>p && match(p) && !(q && shown.has(p.pn)));
