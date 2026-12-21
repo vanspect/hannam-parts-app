@@ -1066,7 +1066,7 @@ body:has(#mobile:not(.hidden)) #toast, body:has(#mobile:not(.hidden)) .toast{bot
 </script>
 <script>
 "use strict";
-const BUILD="20261216075704";
+const BUILD="20261221110500";
 /* 새 버전이 올라오면 자동 새로고침 (입력·창 작업 중이 아닐 때) — 오래 켜 둔 화면이 예전 버전으로 남는 문제 방지 */
 setInterval(async()=>{ try{ const h=await (await fetch("/?_v="+Date.now(),{cache:"no-store"})).text(); const m=h.match(/const BUILD="([^"]+)"/);
   if(m && m[1]!==BUILD && m[1]!=="__BUILD__"){ const busy=document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll(".modal:not(.hidden),#editModal:not(.hidden)")].length;
@@ -1750,7 +1750,7 @@ const CFIT = {
   }
 };
 function cmKind(p){ const pn=(p&&(p._base||p.pn))||""; if(/^57100(504|541)/.test(pn)) return "lf"; if(/^53001(269|290|268|304)/.test(pn)) return "tp"; return null; }
-function cmSku(p){ const k=cmKind(p); if(!k) return null; const m=CFIT[S.model]; const cid=S.color&&S.color[S.model]; const hit=m&&cid&&m[cid]; return (hit&&hit[k])||null; }
+function cmSku(p){ const k=cmKind(p); if(!k) return null; const m=CFIT[S.model]; const c=curColor(S.model); const cid=c&&c.id; const hit=m&&cid&&m[cid]; return (hit&&hit[k])||null; }
 function cmLabel(p){ if(!cmSku(p)) return null; const c=curColor(S.model); if(!c) return null; return (cmKind(p)==="lf"?"로워 페어링":"그랜드 투어팩")+"_"+c.name; }
 const dKo = p => cmLabel(p) || p.ko || p.title || p.xen;   // 화면에 보이는 이름 (색상 매칭 시 현재 색상명)
 const spn = p => dPn(p) || p.pn;                            // 재고 조회용 품번 (색상 매칭 반영)
